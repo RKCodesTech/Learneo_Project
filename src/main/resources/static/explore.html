@@ -6,7 +6,110 @@
     <title>Explore — Learneo</title>
     <link rel="stylesheet" href="css/global.css">
     <style>
-        /* Page Specific Styles */
+        .section-heading-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+            margin-bottom: 14px;
+        }
+        .section-heading-row h2 {
+            margin: 0;
+            font-size: 1.25rem;
+        }
+
+        .filter-bar {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr auto;
+            gap: 12px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        @media (max-width: 820px) {
+            .filter-bar { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 520px) {
+            .filter-bar { grid-template-columns: 1fr; }
+        }
+
+        .filter-input {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+
+        .tutors-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 18px;
+            margin-bottom: 34px;
+        }
+
+        .tutor-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+        }
+        .tutor-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--color-primary);
+            box-shadow: var(--shadow-md);
+        }
+        .tutor-top {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .tutor-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background-color: var(--color-primary);
+            color: var(--bg-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.15rem;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+        .tutor-rating {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--color-amber, #e0a954);
+        }
+        .tutor-meta {
+            font-size: 0.86rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+        .tutor-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 12px;
+        }
+
+        /* Existing Module Cards */
         .explore-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -73,7 +176,6 @@
             margin: 0;
         }
 
-        /* Red accent for Reports/Admin */
         .module-card.accent-red .module-icon {
             background-color: rgba(193, 106, 93, 0.1);
             color: var(--color-accent);
@@ -90,13 +192,40 @@
 <body>
 
     <div class="app-layout" id="appLayout">
-        
+
         <!-- Main Content -->
         <main class="main-content" id="mainContent">
-            
-            <!-- Explore Grid -->
+
+            <!-- Discover Tutors Section -->
+            <section class="animate-fade">
+                <div class="section-heading-row">
+                    <h2>Discover Tutors</h2>
+                    <span id="tutorCountBadge" style="font-size: 0.85rem; color: var(--text-secondary);"></span>
+                </div>
+
+                <div class="filter-bar">
+                    <input type="text" id="searchInput" class="filter-input" placeholder="Search by skill or tutor name (e.g., React, Java, Muska)...">
+                    <select id="modeFilter" class="filter-input">
+                        <option value="">All Modes</option>
+                        <option value="ONLINE">Online</option>
+                        <option value="OFFLINE">Offline</option>
+                    </select>
+                    <input type="number" id="maxRateInput" class="filter-input" min="0" step="50" placeholder="Max ₹/hr (e.g., 500)">
+                    <button type="button" onclick="resetFilters()" class="btn btn-outline" style="padding: 8px 14px; font-size: 0.85rem;">Reset</button>
+                </div>
+
+                <div id="tutorsGrid" class="tutors-grid">
+                    <p style="color: var(--text-secondary);">Loading tutors...</p>
+                </div>
+            </section>
+
+            <!-- Platform Modules Hub -->
+            <div class="section-heading-row">
+                <h2>Platform Modules</h2>
+            </div>
+
             <div class="explore-grid animate-fade">
-                
+
                 <!-- Skills -->
                 <a href="skills.html" class="module-card">
                     <div class="module-icon">
@@ -205,16 +334,169 @@
     <script src="js/api.js"></script>
     <script src="js/header.js"></script>
     <script>
-        if(!localStorage.getItem('token')) window.location.href = 'login.html';
-        
-        // Inject Sidebar & Top Header
+        if (!localStorage.getItem('token')) window.location.href = 'login.html';
+
         renderSidebarAndHeader('explore', 'Explore Learneo');
 
-        // Show Admin Card if user is Admin
         const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
         if (currentUser.role === 'ADMIN') {
             document.getElementById('adminCard').style.display = 'flex';
         }
+
+        let discoveredTutors = [];
+
+        function escapeExploreHtml(value) {
+            const div = document.createElement('div');
+            div.textContent = value == null ? '' : String(value);
+            return div.innerHTML;
+        }
+
+        async function fetchRatingSummary(userId) {
+            try {
+                const res = await apiFetch(`/api/reviews/user/${encodeURIComponent(userId)}`);
+                const list = Array.isArray(res?.data) ? res.data : [];
+                if (!list.length) return { avg: null, count: 0 };
+                const sum = list.reduce((acc, r) => acc + (Number(r.rating) || 0), 0);
+                return { avg: (sum / list.length).toFixed(1), count: list.length };
+            } catch (_) {
+                return { avg: null, count: 0 };
+            }
+        }
+
+        async function loadDiscoverTutors() {
+            const grid = document.getElementById('tutorsGrid');
+            const badge = document.getElementById('tutorCountBadge');
+            try {
+                const skillsRes = await apiFetch('/api/skills');
+                const skills = Array.isArray(skillsRes?.data) ? skillsRes.data : [];
+
+                const teacherLists = await Promise.all(
+                    skills.map(async (sk) => {
+                        try {
+                            const r = await apiFetch(`/api/skills/${encodeURIComponent(sk.id)}/teachers`);
+                            return (Array.isArray(r?.data) ? r.data : []).map(t => ({
+                                ...t,
+                                skillName: t.skillName || sk.name
+                            }));
+                        } catch (_) {
+                            return [];
+                        }
+                    })
+                );
+
+                const uniqueMap = new Map();
+                teacherLists.flat().forEach(t => {
+                    if (t && t.userId && Number(t.userId) !== Number(currentUser.id) && !uniqueMap.has(t.userId)) {
+                        uniqueMap.set(t.userId, t);
+                    }
+                });
+
+                const baseList = Array.from(uniqueMap.values());
+                discoveredTutors = await Promise.all(
+                    baseList.map(async (t) => {
+                        const rating = await fetchRatingSummary(t.userId);
+                        return { ...t, ratingAvg: rating.avg, reviewCount: rating.count };
+                    })
+                );
+
+                applyTutorFilters();
+            } catch (_) {
+                if (badge) badge.textContent = '';
+                grid.innerHTML = '<p style="color: var(--text-secondary);">Could not load tutors right now.</p>';
+            }
+        }
+
+        function applyTutorFilters() {
+            const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+            const mode = (document.getElementById('modeFilter')?.value || '').trim().toUpperCase();
+            const maxRateRaw = document.getElementById('maxRateInput')?.value;
+            const maxRate = maxRateRaw !== '' && maxRateRaw != null ? Number(maxRateRaw) : null;
+
+            const filtered = discoveredTutors.filter(t => {
+                const name = (t.userName || '').toLowerCase();
+                const skill = (t.skillName || '').toLowerCase();
+                const desc = (t.description || '').toLowerCase();
+                const tMode = (t.preferredMode || '').toUpperCase();
+                const rate = t.hourlyRate != null ? Number(t.hourlyRate) : null;
+
+                if (q && !name.includes(q) && !skill.includes(q) && !desc.includes(q)) return false;
+                if (mode && tMode !== mode) return false;
+                if (maxRate !== null && !Number.isNaN(maxRate) && rate !== null && rate > maxRate) return false;
+                return true;
+            });
+
+            renderTutors(filtered);
+        }
+
+        function resetFilters() {
+            const s = document.getElementById('searchInput');
+            const m = document.getElementById('modeFilter');
+            const r = document.getElementById('maxRateInput');
+            if (s) s.value = '';
+            if (m) m.value = '';
+            if (r) r.value = '';
+            applyTutorFilters();
+        }
+
+        function renderTutors(list) {
+            const grid = document.getElementById('tutorsGrid');
+            const badge = document.getElementById('tutorCountBadge');
+            if (badge) {
+                badge.textContent = list.length ? `${list.length} tutor${list.length > 1 ? 's' : ''} available` : '';
+            }
+
+            if (!list.length) {
+                grid.innerHTML = '<p style="color: var(--text-secondary);">No matching tutors found.</p>';
+                return;
+            }
+
+            grid.innerHTML = list.map(t => {
+                const name = escapeExploreHtml(t.userName || 'Learneo Tutor');
+                const initial = name.charAt(0).toUpperCase();
+                const avatarHtml = t.userProfilePhoto
+                    ? `<img src="${escapeExploreHtml(t.userProfilePhoto)}" alt="${name}" style="width:100%;height:100%;object-fit:cover;">`
+                    : initial;
+
+                const metaParts = [];
+                if (t.skillName) metaParts.push(escapeExploreHtml(t.skillName));
+                if (t.hourlyRate != null) metaParts.push(`₹${escapeExploreHtml(t.hourlyRate)}/hr`);
+                if (t.preferredMode) metaParts.push(escapeExploreHtml(t.preferredMode));
+
+                const ratingText = t.ratingAvg
+                    ? `★ ${escapeExploreHtml(t.ratingAvg)} (${escapeExploreHtml(t.reviewCount)})`
+                    : 'New Tutor';
+
+                const safeUserId = Number(t.userId);
+
+                return `
+                    <div class="tutor-card">
+                        <div>
+                            <div class="tutor-top">
+                                <div class="tutor-avatar">${avatarHtml}</div>
+                                <div style="flex:1;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                                        <h3 style="margin:0; font-size:1.05rem;">${name}</h3>
+                                        <span class="tutor-rating">${ratingText}</span>
+                                    </div>
+                                    <div class="tutor-meta">${metaParts.join(' • ')}</div>
+                                </div>
+                            </div>
+                            ${t.description ? `<p style="margin:10px 0 0; font-size:0.84rem; color:var(--text-muted); font-style:italic;">"${escapeExploreHtml(t.description)}"</p>` : ''}
+                        </div>
+                        <div class="tutor-actions">
+                            <a href="public-profile.html?id=${safeUserId}" style="font-size:0.85rem; color:var(--color-primary); font-weight:600; text-decoration:none;">View Profile →</a>
+                            <a href="chat.html?userId=${safeUserId}" class="btn btn-outline" style="padding:5px 11px; font-size:0.8rem; text-decoration:none;">Message</a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('searchInput')?.addEventListener('input', applyTutorFilters);
+        document.getElementById('modeFilter')?.addEventListener('change', applyTutorFilters);
+        document.getElementById('maxRateInput')?.addEventListener('input', applyTutorFilters);
+
+        loadDiscoverTutors();
     </script>
 </body>
 </html>
