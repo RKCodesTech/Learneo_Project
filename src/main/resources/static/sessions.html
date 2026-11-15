@@ -9,7 +9,7 @@
         .modal-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.65);
+            background: rgba(0, 0, 0, 0.7);
             display: none;
             align-items: center;
             justify-content: center;
@@ -25,7 +25,8 @@
             background: var(--bg-card, #18181b);
             border: 1px solid var(--border-color, #2e2e36);
             border-radius: 12px;
-            padding: 20px;
+            padding: 22px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
         }
         .form-group {
             margin-top: 12px;
@@ -49,6 +50,21 @@
             justify-content: flex-end;
             gap: 10px;
             margin-top: 18px;
+        }
+        .session-badge {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: rgba(154, 175, 139, 0.16);
+            color: var(--color-sage, #9aaf8b);
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+        .session-badge.soon {
+            background: rgba(224, 169, 84, 0.18);
+            color: var(--color-amber, #e0a954);
         }
     </style>
 </head>
@@ -75,6 +91,20 @@
         <div id="alertBox" class="mt-3"></div>
         <div id="sessionList" class="mt-3">
             <p>Loading...</p>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="uiConfirmModal" class="modal-backdrop" aria-hidden="true">
+        <div class="modal-box">
+            <h2 id="uiConfirmTitle" style="margin-top:0;">Confirm Action</h2>
+            <p id="uiConfirmMessage" style="color: var(--text-secondary); font-size: 0.92rem; line-height: 1.5; margin: 0;"></p>
+            <div class="modal-actions">
+                <button type="button" id="uiConfirmCancel" class="btn btn-secondary"
+                        style="padding: 6px 12px; font-size: 0.85rem;">Cancel</button>
+                <button type="button" id="uiConfirmOk" class="btn btn-primary"
+                        style="padding: 6px 14px; font-size: 0.85rem;">Confirm</button>
+            </div>
         </div>
     </div>
 
@@ -122,6 +152,37 @@
             themeIcon.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️';
         }
 
+        let confirmResolver = null;
+
+        function openConfirmModal(message, title = 'Confirm Action', confirmLabel = 'Confirm') {
+            return new Promise((resolve) => {
+                confirmResolver = resolve;
+                const modal = document.getElementById('uiConfirmModal');
+                document.getElementById('uiConfirmTitle').textContent = title;
+                document.getElementById('uiConfirmMessage').textContent = message;
+                document.getElementById('uiConfirmOk').textContent = confirmLabel;
+                modal.classList.add('active');
+                modal.setAttribute('aria-hidden', 'false');
+            });
+        }
+
+        function closeConfirmModal(result) {
+            const modal = document.getElementById('uiConfirmModal');
+            modal.classList.remove('active');
+            modal.setAttribute('aria-hidden', 'true');
+            if (confirmResolver) {
+                const fn = confirmResolver;
+                confirmResolver = null;
+                fn(result);
+            }
+        }
+
+        document.getElementById('uiConfirmCancel').addEventListener('click', () => closeConfirmModal(false));
+        document.getElementById('uiConfirmOk').addEventListener('click', () => closeConfirmModal(true));
+        document.getElementById('uiConfirmModal').addEventListener('click', function (e) {
+            if (e.target === this) closeConfirmModal(false);
+        });
+
         function escapeHtml(value) {
             const div = document.createElement('div');
             div.textContent = value == null ? '' : String(value);
@@ -132,6 +193,25 @@
             if (!scheduledAt) return 'Not scheduled';
             const parsed = new Date(scheduledAt);
             return Number.isNaN(parsed.getTime()) ? String(scheduledAt) : parsed.toLocaleString();
+        }
+
+        function getCountdownLabel(scheduledAt, status) {
+            if (!scheduledAt || status !== 'SCHEDULED') return null;
+            const target = new Date(scheduledAt).getTime();
+            if (Number.isNaN(target)) return null;
+
+            const diffMs = target - Date.now();
+            const diffMins = Math.round(diffMs / 60000);
+
+            if (diffMins < -30) return { text: 'Scheduled time passed', soon: true };
+            if (diffMins <= 30 && diffMins >= -30) return { text: 'Starting soon', soon: true };
+            if (diffMins < 60) return { text: `In ${diffMins}m`, soon: true };
+
+            const diffHours = Math.floor(diffMins / 60);
+            if (diffHours < 24) return { text: `In ${diffHours}h`, soon: diffHours <= 3 };
+
+            const diffDays = Math.floor(diffHours / 24);
+            return { text: `In ${diffDays}d`, soon: false };
         }
 
         async function loadSessions() {
@@ -150,27 +230,37 @@
                     const isCompleted = s.status === 'COMPLETED';
                     const safeSkill = escapeHtml(s.skillName || 'Session');
                     const safeTeacher = escapeHtml(s.teacherName || '-');
+                    const safeRequester = escapeHtml(s.requesterName || '');
                     const safeSchedule = escapeHtml(formatSchedule(s.scheduledAt));
                     const safeStatus = escapeHtml(s.status || 'UNKNOWN');
+                    const countdown = getCountdownLabel(s.scheduledAt, s.status);
+
+                    const badgeHtml = countdown
+                        ? `<span class="session-badge ${countdown.soon ? 'soon' : ''}">${escapeHtml(countdown.text)}</span>`
+                        : '';
+
+                    const participantsText = safeRequester
+                        ? `Teacher: ${safeTeacher} • Learner: ${safeRequester}`
+                        : `With: ${safeTeacher}`;
 
                     return `
                         <div class="card mb-2" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
                             <div>
-                                <h3>${safeSkill}</h3>
-                                <p>With: ${safeTeacher} • ${safeSchedule}</p>
-                                <p>Status: <strong>${safeStatus}</strong></p>
+                                <h3 style="margin:0 0 6px 0;">${safeSkill}${badgeHtml}</h3>
+                                <p style="margin:2px 0;">${participantsText} • ${safeSchedule}</p>
+                                <p style="margin:2px 0;">Status: <strong>${safeStatus}</strong></p>
                             </div>
                             <div style="display:flex; gap:8px; flex-wrap:wrap;">
                                 ${isScheduled ? `
                                     <button type="button" onclick="completeSession(${Number(s.id)})"
-                                            class="btn btn-primary" style="padding: 5px 10px; font-size:0.8rem;">
+                                            class="btn btn-primary" style="padding: 6px 12px; font-size:0.8rem;">
                                         Mark Complete
                                     </button>
                                 ` : ''}
                                 ${isCompleted ? `
                                     <button type="button"
                                             onclick="openReviewModal(${Number(s.id)}, '${escapeHtml(s.skillName || 'Session')}', '${escapeHtml(s.teacherName || '')}')"
-                                            class="btn btn-primary" style="padding: 5px 10px; font-size:0.8rem;">
+                                            class="btn btn-primary" style="padding: 6px 12px; font-size:0.8rem;">
                                         ★ Leave Review
                                     </button>
                                 ` : ''}
@@ -184,7 +274,13 @@
         }
 
         async function completeSession(id) {
-            if (!confirm('Mark this session as completed?')) return;
+            const confirmed = await openConfirmModal(
+                'Mark this session as completed? Once completed, you can leave a review.',
+                'Complete Session',
+                'Mark Complete'
+            );
+            if (!confirmed) return;
+
             try {
                 await apiFetch(`/api/sessions/${id}/complete`, 'PUT');
                 showAlert('alertBox', 'Session marked as completed.', 'success');
