@@ -65,6 +65,7 @@ h3 { font-size: 1.1rem; }
     margin-bottom: 20px;
 }
 
+
 .form-group label {
     display: block;
     font-size: 0.85rem;
@@ -151,6 +152,7 @@ select.form-control {
     border-right: 1px solid var(--border-color);
     display: flex; flex-direction: column;
 }
+
 
 .sidebar-logo {
     font-family: 'Playfair Display', serif;
