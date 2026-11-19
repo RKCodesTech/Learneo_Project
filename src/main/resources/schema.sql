@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS user_skills (
     INDEX idx_user_skills_skill (skill_id),
     INDEX idx_user_skills_rate (hourly_rate)
 );
+
 CREATE TABLE IF NOT EXISTS notifications (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
@@ -71,6 +72,7 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     CONSTRAINT fk_chat_receiver FOREIGN KEY (receiver_id) REFERENCES users(id) ON DELETE CASCADE,
     INDEX idx_chat_pair_time (sender_id, receiver_id, created_at)
 );
+
 CREATE TABLE IF NOT EXISTS resources (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     skill_id BIGINT NOT NULL,
@@ -81,6 +83,7 @@ CREATE TABLE IF NOT EXISTS resources (
     type VARCHAR(50),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
 CREATE TABLE IF NOT EXISTS learning_requests (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     requester_id BIGINT NOT NULL,
@@ -96,6 +99,7 @@ CREATE TABLE IF NOT EXISTS learning_requests (
     INDEX idx_lr_teacher_status (teacher_id, status),
     INDEX idx_lr_requester_status (requester_id, status)
 );
+
 CREATE TABLE IF NOT EXISTS negotiations (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     learning_request_id BIGINT NOT NULL,
@@ -124,6 +128,7 @@ CREATE TABLE IF NOT EXISTS negotiation_offers (
         REFERENCES users(id) ON DELETE CASCADE,
     INDEX idx_offer_neg_created (negotiation_id, created_at)
 );
+
 CREATE TABLE IF NOT EXISTS session_bookings (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     negotiation_id BIGINT NOT NULL UNIQUE,
@@ -145,6 +150,7 @@ CREATE TABLE IF NOT EXISTS session_bookings (
     INDEX idx_sb_requester_status (requester_id, booking_status),
     INDEX idx_sb_teacher_status (teacher_id, booking_status)
 );
+
 CREATE TABLE IF NOT EXISTS sessions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     negotiation_id BIGINT NOT NULL UNIQUE,
@@ -157,6 +163,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     INDEX idx_sessions_negotiation (negotiation_id),
     INDEX idx_sessions_status (status)
 );
+
 CREATE TABLE IF NOT EXISTS payments (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     negotiation_id BIGINT NOT NULL UNIQUE,
