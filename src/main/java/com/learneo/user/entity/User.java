@@ -1,39 +1,28 @@
+package com.learneo.user.entity;
 
-package com.learneo.entity;
-
-import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "users")
+/**
+ * Plain Java domain object representing a row in the `users` table.
+ * One user account can act as both a Teacher and a Learner.
+ */
 public class User {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
-    @Column(nullable = false)
     private String name;
-
-    @Column(nullable = false, unique = true)
     private String email;
-
-    @Column(nullable = false)
     private String password;
-
     private String profilePhoto;
-
     private String bio;
-
     private String phone;
-
+    private String role;
+    private boolean active;
     private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
-    // Default Constructor
     public User() {
     }
 
-    // Getters and Setters
     public Long getId() {
         return id;
     }
@@ -90,6 +79,22 @@ public class User {
         this.phone = phone;
     }
 
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -98,8 +103,11 @@ public class User {
         this.createdAt = createdAt;
     }
 
-    @PrePersist
-    public void onCreate() {
-        createdAt = LocalDateTime.now();
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }

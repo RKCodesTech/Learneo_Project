@@ -10,7 +10,7 @@ version = '0.0.1-SNAPSHOT'
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 
@@ -20,8 +20,8 @@ repositories {
 
 dependencies {
 
-    // Spring Data JPA
-    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    // Spring JDBC (JdbcTemplate)
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
 
     // Validation
     implementation 'org.springframework.boot:spring-boot-starter-validation'
@@ -31,6 +31,14 @@ dependencies {
 
     // Spring Security
     implementation 'org.springframework.boot:spring-boot-starter-security'
+
+    // WebSocket (Real-time Chat)
+    implementation 'org.springframework.boot:spring-boot-starter-websocket'
+
+    // JWT Authentication
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.6'
 
     // BCrypt Password Encryption
     implementation 'org.springframework.security:spring-security-crypto'
@@ -46,7 +54,7 @@ dependencies {
     developmentOnly 'org.springframework.boot:spring-boot-devtools'
 
     // Testing
-    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-jdbc-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 

@@ -4,10 +4,9 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class LearneoPlateformApplication {
+public class LearneoApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(LearneoPlateformApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        SpringApplication.run(LearneoApplication.class, args);
+    }
 }
