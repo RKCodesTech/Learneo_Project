@@ -43,7 +43,7 @@ public class ChatController {
         Long userId = currentUserId(authentication);
         List<ChatMessageResponse> response = chatService.getConversation(userId, otherUserId);
         return ResponseEntity.ok(ApiResponse.success("Conversation fetched successfully", response));
-    }
+    } 
 
     private Long currentUserId(Authentication authentication) {
         User user = userService.findEntityByEmail(authentication.getName());
