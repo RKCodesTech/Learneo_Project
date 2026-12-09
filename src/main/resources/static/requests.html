@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>Requests — Learneo</title>
+    <link rel="stylesheet" href="css/global.css">
+    <style>
+        .tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--border-color); margin-bottom: 20px; }
+        .tab { padding: 10px 20px; cursor: pointer; color: var(--text-secondary); border-bottom: 2px solid transparent; font-weight: 500;}
+        .tab.active { color: var(--color-sage); border-bottom-color: var(--color-sage); }
+        .request-card { display: flex; justify-content: space-between; align-items: center; background: var(--bg-card); border: 1px solid var(--border-color); padding: 20px; border-radius: 8px; margin-bottom: 15px;}
+        .status { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+        .status.PENDING { background: rgba(217, 149, 86, 0.2); color: var(--color-amber); }
+        .status.ACCEPTED { background: rgba(154, 175, 139, 0.2); color: var(--color-sage); }
+        .status.REJECTED { background: rgba(229, 115, 115, 0.2); color: var(--color-danger); }
+    </style>
+</head>
+<body>
+	<script src="js/theme.js"></script>
+	<script src="js/api.js"></script>
+	<script src="js/header.js"></script>
+	<script>
+	    renderHeader('skills'); // 'requests', 'profile', etc. ke liye change karein
+	</script>
+
+    <div class="container animate-in">
+        <h1 class="mt-4">Learning Requests</h1>
+        <div id="alert-box"></div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('received')">Received (As Teacher)</div>
+            <div class="tab" onclick="switchTab('sent')">Sent (As Student)</div>
+        </div>
+
+        <div id="requestsList">
+            <!-- Rendered by JS -->
+        </div>
+    </div>
+
+    <script src="js/theme.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        if(!localStorage.getItem('token')) window.location.href = 'login.html';
+        document.getElementById('theme-icon').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️';
+
+        let currentTab = 'received';
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            loadRequests();
+        }
+
+        async function loadRequests() {
+            const container = document.getElementById('requestsList');
+            container.innerHTML = '<p>Loading...</p>';
+            try {
+                const endpoint = currentTab === 'received' ? '/api/learning-requests/received' : '/api/learning-requests/sent';
+                const res = await apiFetch(endpoint);
+                const requests = res.data;
+
+                if(!requests || requests.length === 0) {
+                    container.innerHTML = '<p>No requests found.</p>';
+                    return;
+                }
+
+                let html = '';
+                requests.forEach(r => {
+                    let actionBtns = '';
+                    if(currentTab === 'received' && r.status === 'PENDING') {
+                        actionBtns = `
+                            <div style="display:flex; gap:10px;">
+                                <button onclick="updateRequest(${r.id}, 'accept')" class="btn btn-primary" style="padding: 5px 10px; font-size: 0.8rem;">Accept</button>
+                                <button onclick="updateRequest(${r.id}, 'reject')" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.8rem;">Reject</button>
+                            </div>
+                        `;
+                    } else if(currentTab === 'sent' && r.status === 'PENDING') {
+                        actionBtns = `<button onclick="updateRequest(${r.id}, 'cancel')" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.8rem;">Cancel</button>`;
+                    } else if(r.status === 'ACCEPTED') {
+                        actionBtns = `<a href="negotiations.html" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.8rem;">Go to Negotiation</a>`;
+                    }
+
+                    html += `
+                        <div class="request-card">
+                            <div>
+                                <h4>${r.skillName}</h4>
+                                <p style="margin: 5px 0; font-size: 0.9rem;">From: ${r.requesterName} • To: ${r.teacherName}</p>
+                                <p style="margin: 0; font-size: 0.85rem; font-style: italic;">"${r.message || 'No message'}"</p>
+                            </div>
+                            <div style="text-align: right;">
+                                <span class="status ${r.status}">${r.status}</span>
+                                <div style="margin-top: 10px;">${actionBtns}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            } catch(e) { showAlert('alert-box', e.message); }
+        }
+
+        async function updateRequest(id, action) {
+            if(!confirm(`Are you sure you want to ${action} this request?`)) return;
+            try {
+                await apiFetch(`/api/learning-requests/${id}/${action}`, 'PUT');
+                loadRequests();
+            } catch(e) { alert(e.message); }
+        }
+
+        loadRequests();
+    </script>
+</body>
+</html>

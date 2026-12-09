@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up — Learneo</title>
+    <link rel="stylesheet" href="css/global.css">
+    <style>
+        .auth-layout {
+            display: flex;
+            min-height: 100vh;
+            background-color: var(--bg-main);
+        }
+
+        /* Left Branding Panel */
+        .auth-branding {
+            flex: 1;
+            background-color: var(--bg-sidebar); /* Deep Forest */
+            color: #F1F0E8;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 60px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .auth-branding::before {
+            content: '';
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 80% 70%, rgba(157, 176, 128, 0.1), transparent 60%);
+        }
+
+        .auth-branding h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 3rem;
+            color: var(--color-primary);
+            margin-bottom: 20px;
+            position: relative; z-index: 1;
+        }
+
+        .auth-branding p {
+            font-size: 1.1rem;
+            color: #C5CBB5;
+            max-width: 400px;
+            line-height: 1.6;
+            position: relative; z-index: 1;
+        }
+
+        /* Right Form Panel */
+        .auth-form-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            background-color: var(--bg-main);
+            overflow-y: auto; /* Incase the form is too long */
+        }
+
+        .auth-form-box {
+            width: 100%;
+            max-width: 450px;
+            background: var(--bg-card);
+            padding: 40px;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+        }
+
+        .auth-form-box h2 {
+            font-size: 2rem;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+        }
+
+        .auth-form-box p.subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 25px;
+            font-size: 0.95rem;
+        }
+
+        .auth-switch {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .auth-switch a {
+            color: var(--color-primary);
+            font-weight: 600;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .auth-switch a:hover {
+            color: var(--color-primary-hover);
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 800px) {
+            .auth-branding { display: none; }
+            .auth-form-wrapper { background-color: var(--bg-sidebar); }
+            .auth-form-box { background: var(--bg-card); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="auth-layout">
+        
+        <!-- Left Panel -->
+        <div class="auth-branding">
+            <h1>Learneo.</h1>
+            <p>Join a community of learners and teachers. Share your knowledge, discover new passions, and build meaningful connections.</p>
+        </div>
+
+        <!-- Right Panel -->
+        <div class="auth-form-wrapper">
+            <div class="auth-form-box animate-fade">
+                <h2>Create an Account</h2>
+                <p class="subtitle">Start your journey with Learneo today.</p>
+
+                <div id="alert-box"></div>
+
+                <form id="registerForm">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="name" class="form-control" placeholder="John Doe" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="email" class="form-control" placeholder="you@example.com" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Phone Number (Optional)</label>
+                        <input type="text" id="phone" class="form-control" placeholder="9876543210">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="password" class="form-control" placeholder="••••••••" required minlength="6">
+                    </div>
+
+                    <div class="form-group">
+                        <label>I want to...</label>
+                        <select id="role" class="form-control" required>
+                            <option value="USER">Learn (Student)</option>
+                            <option value="TEACHER">Teach (Teacher)</option>
+                            <option value="BOTH">Both (Teach & Learn)</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;" id="submitBtn">
+                        Create Account
+                    </button>
+                </form>
+
+                <div class="auth-switch">
+                    Already have an account? <a href="login.html">Log in</a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/theme.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const phone = document.getElementById('phone').value;
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('role').value;
+            
+            const btn = document.getElementById('submitBtn');
+            btn.textContent = 'Creating...';
+            btn.disabled = true;
+
+            try {
+                await apiFetch('/api/auth/register', 'POST', { name, email, phone, password, role });
+                window.location.href = 'login.html?registered=true';
+            } catch (error) {
+                showAlert('alert-box', error.message);
+                btn.textContent = 'Create Account';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

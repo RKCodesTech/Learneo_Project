@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>User Management — Learneo</title>
+    <link rel="stylesheet" href="../css/global.css">
+    <style>
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { font-weight: 600; color: var(--text-secondary); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+        .status-badge.active { background: rgba(154, 175, 139, 0.2); color: var(--color-sage); }
+        .status-badge.inactive { background: rgba(229, 115, 115, 0.2); color: var(--color-danger); }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-logo">Learneo. <span style="font-size: 0.6em; background: var(--color-amber); color: #fff; padding: 2px 6px; border-radius: 4px; vertical-align: middle;">ADMIN</span></div>
+        <div class="navbar-links">
+            <a href="dashboard.html" class="nav-link">Dashboard</a>
+            <a href="reports.html" class="nav-link">Reports</a>
+            <button class="theme-toggle" onclick="toggleTheme()"><span id="theme-icon">🌙</span></button>
+            <button onclick="logout()" class="btn btn-outline">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container animate-in">
+        <h1 class="mt-4">User Management</h1>
+        <div id="alert-box"></div>
+
+        <div class="card mt-3" style="padding: 0; overflow-x: auto;">
+            <table id="usersTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="6" style="text-align: center;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="../js/theme.js"></script>
+    <script src="../js/api.js"></script>
+    <script>
+        if(!localStorage.getItem('token')) window.location.href = '../login.html';
+        document.getElementById('theme-icon').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️';
+
+        async function loadUsers() {
+            try {
+                const res = await apiFetch('/api/admin/users');
+                const users = res.data;
+                const tbody = document.querySelector('#usersTable tbody');
+                
+                if(!users || users.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No users found.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = users.map(u => `
+                    <tr>
+                        <td>${u.id}</td>
+                        <td><strong>${u.name}</strong></td>
+                        <td>${u.email}</td>
+                        <td>${u.role}</td>
+                        <td>
+                            <span class="status-badge ${u.active ? 'active' : 'inactive'}">
+                                ${u.active ? 'Active' : 'Suspended'}
+                            </span>
+                        </td>
+                        <td>
+                            <button onclick="toggleStatus(${u.id}, ${u.active})" class="btn ${u.active ? 'btn-outline' : 'btn-primary'}" style="padding: 4px 8px; font-size: 0.75rem;">
+                                ${u.active ? 'Suspend' : 'Activate'}
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch(e) { showAlert('alert-box', e.message); }
+        }
+
+        async function toggleStatus(id, currentStatus) {
+            const newStatus = !currentStatus;
+            const action = newStatus ? 'activate' : 'suspend';
+            if(!confirm(`Are you sure you want to ${action} this user?`)) return;
+            
+            try {
+                await apiFetch(`/api/admin/users/${id}/active`, 'PUT', { active: newStatus });
+                loadUsers();
+            } catch(e) { alert(e.message); }
+        }
+
+        loadUsers();
+    </script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>Favorites — Learneo</title>
+    <link rel="stylesheet" href="css/global.css">
+    <style>
+        .fav-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 30px; }
+        @media(max-width: 768px) { .fav-grid { grid-template-columns: 1fr; } }
+        .fav-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; border-bottom: 1px solid var(--border-color); }
+        .fav-item:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+	<script src="js/theme.js"></script>
+	<script src="js/api.js"></script>
+	<script src="js/header.js"></script>
+	<script>
+	    renderHeader('skills'); // 'requests', 'profile', etc. ke liye change karein
+	</script>
+
+    <div class="container animate-in">
+        <h1 class="mt-4">Favorites</h1>
+        <div id="alert-box"></div>
+        
+        <div class="fav-grid">
+            <div class="card">
+                <h3>Favorite Teachers</h3>
+                <div id="favTeachers" class="mt-3"><p>Loading...</p></div>
+            </div>
+            <div class="card">
+                <h3>Favorite Skills</h3>
+                <div id="favSkills" class="mt-3"><p>Loading...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/theme.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        if(!localStorage.getItem('token')) window.location.href = 'login.html';
+        document.getElementById('theme-icon').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️';
+
+        async function loadFavorites() {
+            try {
+                const [teachers, skills] = await Promise.all([
+                    apiFetch('/api/favorites/teachers'),
+                    apiFetch('/api/favorites/skills')
+                ]);
+
+                const tContainer = document.getElementById('favTeachers');
+                if(!teachers.data || teachers.data.length === 0) tContainer.innerHTML = '<p>No favorite teachers.</p>';
+                else {
+                    tContainer.innerHTML = teachers.data.map(t => `
+                        <div class="fav-item">
+                            <strong>${t.teacherName}</strong>
+                            <button onclick="removeFav('teachers', ${t.teacherId})" class="btn btn-outline" style="padding: 4px 8px; font-size: 0.75rem;">Remove</button>
+                        </div>
+                    `).join('');
+                }
+
+                const sContainer = document.getElementById('favSkills');
+                if(!skills.data || skills.data.length === 0) sContainer.innerHTML = '<p>No favorite skills.</p>';
+                else {
+                    sContainer.innerHTML = skills.data.map(s => `
+                        <div class="fav-item">
+                            <strong>${s.skillName}</strong>
+                            <button onclick="removeFav('skills', ${s.skillId})" class="btn btn-outline" style="padding: 4px 8px; font-size: 0.75rem;">Remove</button>
+                        </div>
+                    `).join('');
+                }
+            } catch(e) { showAlert('alert-box', e.message); }
+        }
+
+        async function removeFav(type, id) {
+            try {
+                await apiFetch(`/api/favorites/${type}/${id}`, 'DELETE');
+                loadFavorites();
+            } catch(e) { alert(e.message); }
+        }
+
+        loadFavorites();
+    </script>
+</body>
+</html>

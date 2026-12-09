@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>Reports — Learneo Admin</title>
+    <link rel="stylesheet" href="../css/global.css">
+    <style>
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid var(--border-color); vertical-align: top; }
+        .status.PENDING { color: var(--color-amber); font-weight: 600; }
+        .status.RESOLVED { color: var(--color-success); font-weight: 600; }
+        .status.DISMISSED { color: var(--text-secondary); text-decoration: line-through; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-logo">Learneo. <span style="font-size: 0.6em; background: var(--color-amber); color: #fff; padding: 2px 6px; border-radius: 4px; vertical-align: middle;">ADMIN</span></div>
+        <div class="navbar-links">
+            <a href="dashboard.html" class="nav-link">Dashboard</a>
+            <a href="users.html" class="nav-link">Users</a>
+            <button class="theme-toggle" onclick="toggleTheme()"><span id="theme-icon">🌙</span></button>
+            <button onclick="logout()" class="btn btn-outline">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container animate-in">
+        <h1 class="mt-4">Content Reports</h1>
+        <div id="alert-box"></div>
+
+        <div class="card mt-3" style="padding: 0; overflow-x: auto;">
+            <table id="reportsTable">
+                <thead>
+                    <tr>
+                        <th>Reporter</th>
+                        <th>Entity</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="5" style="text-align: center;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="../js/theme.js"></script>
+    <script src="../js/api.js"></script>
+    <script>
+        if(!localStorage.getItem('token')) window.location.href = '../login.html';
+        document.getElementById('theme-icon').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️';
+
+        async function loadReports() {
+            try {
+                const res = await apiFetch('/api/reports');
+                const reports = res.data;
+                const tbody = document.querySelector('#reportsTable tbody');
+                
+                if(!reports || reports.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No reports found.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = reports.map(r => {
+                    let actionHtml = '';
+                    if(r.status === 'PENDING') {
+                        actionHtml = `
+                            <div style="display:flex; gap:5px;">
+                                <button onclick="updateReport(${r.id}, 'RESOLVED')" class="btn btn-primary" style="padding: 4px 8px; font-size: 0.75rem;">Resolve</button>
+                                <button onclick="updateReport(${r.id}, 'DISMISSED')" class="btn btn-outline" style="padding: 4px 8px; font-size: 0.75rem;">Dismiss</button>
+                            </div>
+                        `;
+                    }
+                    
+                    return `
+                        <tr>
+                            <td>${r.reporterName}</td>
+                            <td>${r.reportedEntityType} #${r.reportedEntityId}</td>
+                            <td style="max-width: 300px;">${r.reason}</td>
+                            <td><span class="status ${r.status}">${r.status}</span></td>
+                            <td>${actionHtml}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch(e) { showAlert('alert-box', e.message); }
+        }
+
+        async function updateReport(id, status) {
+            try {
+                await apiFetch(`/api/reports/${id}/status`, 'PUT', { status: status });
+                loadReports();
+            } catch(e) { alert(e.message); }
+        }
+
+        loadReports();
+    </script>
+</body>
+</html>

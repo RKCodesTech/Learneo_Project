@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — Learneo</title>
+    <link rel="stylesheet" href="css/global.css">
+</head>
+<body>
+
+    <!-- Main Content Container (Centered) -->
+    <main class="container" style="max-width: 900px; margin: 60px auto; padding: 0 20px;">
+        
+        <!-- Welcome Banner -->
+        <div class="animate-in" style="margin-bottom: 40px;">
+            <h1 style="font-size: 2.2rem; margin-bottom: 10px;">Welcome back, <span id="userName" style="color: var(--color-sage);">User</span></h1>
+            <p style="font-size: 1.1rem; color: var(--text-secondary);">Let's find your next learning match.</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs-container animate-in delay-1">
+            <button id="tabTutors" class="tab-btn active" onclick="switchTab('tutors')">Tutors</button>
+            <button id="tabLearners" class="tab-btn" onclick="switchTab('learners')">Learners</button>
+        </div>
+
+        <!-- Recommendation Grid -->
+        <div id="recGrid" class="rec-grid animate-in delay-2" style="margin-top: 30px;">
+            <!-- Rendered by JS -->
+        </div>
+
+        <p id="emptyMsg" style="display: none; text-align: center; color: var(--text-secondary); margin-top: 30px;">
+            Add a skill to see recommendations.
+        </p>
+
+        <!-- View More Button -->
+        <div style="text-align: center; margin-top: 30px;">
+            <button id="viewMoreBtn" onclick="viewMore()" class="btn btn-outline" style="display: none;">View All</button>
+        </div>
+
+    </main>
+
+    <!-- Scripts -->
+    <script src="js/theme.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/header.js"></script>
+    <script>
+        // Render Header
+        renderHeader('home');
+    </script>
+    <script src="js/dashboard.js"></script>
+</body>
+</html>

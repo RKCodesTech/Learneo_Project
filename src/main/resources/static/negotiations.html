@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>Negotiations — Learneo</title>
+    <link rel="stylesheet" href="css/global.css">
+    <style>
+        .neg-layout { display: grid; grid-template-columns: 1fr; gap: 30px; margin-top: 30px; }
+        .offer-list { max-height: 400px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; background: var(--bg-main); }
+        .offer { padding: 15px; border-radius: 8px; margin-bottom: 15px; background: var(--bg-card); border: 1px solid var(--border-color); }
+        .offer.me { border-left: 4px solid var(--color-sage); }
+        .offer.them { border-left: 4px solid var(--color-amber); }
+        .offer-header { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 5px; }
+        .offer-price { font-size: 1.2rem; font-weight: bold; color: var(--text-primary); }
+        
+        .accept-bar { display: flex; justify-content: space-between; align-items: center; padding: 20px; background: rgba(154, 175, 139, 0.1); border-radius: 8px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+	<script src="js/theme.js"></script>
+	<script src="js/api.js"></script>
+	<script src="js/header.js"></script>
+	<script>
+	    renderHeader('skills'); // 'requests', 'profile', etc. ke liye change karein
+	</script>
+
+    <div class="container animate-in">
+        <h1 class="mt-4">Negotiation Details</h1>
+        <div id="alert-box"></div>
+
+        <!-- Active Negotiation Card -->
+        <div class="card mt-3" id="negDetails">
+            <p>Loading details...</p>
+        </div>
+
+        <!-- Offers List -->
+        <div class="card mt-3">
+            <h3>Offer History</h3>
+            <div class="offer-list mt-3" id="offersList">
+                <p>Loading offers...</p>
+            </div>
+        </div>
+
+        <!-- New Offer Form (if IN_PROGRESS) -->
+        <div class="card mt-3" id="offerFormContainer" style="display: none;">
+            <h3>Send a Counter-Offer</h3>
+            <form id="offerForm" class="mt-3">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label>Price (₹)</label>
+                        <input type="number" id="offeredPrice" class="form-control" required step="10">
+                    </div>
+                    <div class="form-group">
+                        <label>Proposed Date & Time</label>
+                        <input type="datetime-local" id="proposedSchedule" class="form-control" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Message (optional)</label>
+                    <input type="text" id="offerMessage" class="form-control">
+                </div>
+                <button type="submit" class="btn btn-primary">Send Offer</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/theme.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        if(!localStorage.getItem('token')) window.location.href = 'login.html';
+        document.getElementById('theme-icon').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️';
+
+        // Extract negotiationId from URL query params (e.g., negotiations.html?id=5)
+        const urlParams = new URLSearchParams(window.location.search);
+        const negId = urlParams.get('id');
+
+        if (!negId) {
+            document.getElementById('negDetails').innerHTML = '<p>No negotiation ID provided. Go back to requests and click a negotiation.</p>';
+        } else {
+            loadNegotiation();
+        }
+
+        let currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+        let latestOfferSenderId = null;
+
+        async function loadNegotiation() {
+            try {
+                const res = await apiFetch(`/api/negotiations/${negId}`);
+                const neg = res.data;
+                const container = document.getElementById('negDetails');
+                
+                container.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h2>${neg.skillName}</h2>
+                            <p>Status: <strong style="color: var(--color-sage);">${neg.status}</strong></p>
+                            <p>Teacher: ${neg.teacherName} • Requester: ${neg.requesterName}</p>
+                        </div>
+                        ${neg.status === 'AGREED' ? `<div style="text-align:right;">
+                            <p style="font-size: 0.9rem; margin:0;">Agreed Price</p>
+                            <h3 style="color: var(--color-amber); margin:0;">₹${neg.agreedPrice}</h3>
+                        </div>` : ''}
+                    </div>
+                `;
+
+                // If negotiation is in progress, show offer form
+                if(neg.status === 'IN_PROGRESS') {
+                    document.getElementById('offerFormContainer').style.display = 'block';
+                }
+
+                loadOffers();
+            } catch(e) {
+                showAlert('alert-box', e.message);
+            }
+        }
+
+        async function loadOffers() {
+            try {
+                const res = await apiFetch(`/api/negotiations/${negId}/offers`);
+                const offers = res.data;
+                const container = document.getElementById('offersList');
+                
+                if(!offers || offers.length === 0) {
+                    container.innerHTML = '<p>No offers yet. Be the first to propose terms.</p>';
+                    return;
+                }
+
+                // Latest offer is the last one in the array (assuming chronological order)
+                const latestOffer = offers[offers.length - 1];
+                latestOfferSenderId = latestOffer.senderId;
+
+                // Show Accept button if current user is NOT the sender of the latest offer
+                let acceptBtn = '';
+                if(currentUser.id !== latestOfferSenderId) {
+                    acceptBtn = `<button onclick="acceptOffer()" class="btn btn-primary">Accept Latest Offer (₹${latestOffer.offeredPrice})</button>`;
+                }
+
+                // Render offers
+                let html = '';
+                offers.forEach(o => {
+                    const isMe = o.senderId === currentUser.id;
+                    html += `
+                        <div class="offer ${isMe ? 'me' : 'them'}">
+                            <div class="offer-header">
+                                <span><strong>${o.senderName}</strong> (${isMe ? 'You' : 'Other'})</span>
+                                <span>${new Date(o.createdAt).toLocaleString()}</span>
+                            </div>
+                            <div class="offer-price">₹${o.offeredPrice}</div>
+                            <p style="font-size: 0.85rem; margin: 5px 0;">${o.message || 'No message'}</p>
+                            <p style="font-size: 0.8rem; color: var(--text-secondary);">Proposed: ${new Date(o.proposedSchedule).toLocaleString()}</p>
+                        </div>
+                    `;
+                });
+
+                html += `<div class="accept-bar">
+                    <p style="margin:0;">Latest offer: <strong>₹${latestOffer.offeredPrice}</strong></p>
+                    ${acceptBtn}
+                </div>`;
+
+                container.innerHTML = html;
+            } catch(e) { showAlert('alert-box', e.message); }
+        }
+
+        document.getElementById('offerForm').addEventListener('submit', async(e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            btn.disabled = true;
+
+            const payload = {
+                offeredPrice: parseFloat(document.getElementById('offeredPrice').value),
+                proposedSchedule: document.getElementById('proposedSchedule').value,
+                message: document.getElementById('offerMessage').value
+            };
+
+            try {
+                await apiFetch(`/api/negotiations/${negId}/offers`, 'POST', payload);
+                document.getElementById('offerForm').reset();
+                loadNegotiation();
+            } catch(e) { showAlert('alert-box', e.message); } 
+            finally { btn.disabled = false; }
+        });
+
+        async function acceptOffer() {
+            if(!confirm('Are you sure you want to accept the latest offer?')) return;
+            try {
+                await apiFetch(`/api/negotiations/${negId}/accept`, 'POST');
+                alert('Negotiation accepted! Payment next.');
+                window.location.href = 'requests.html'; // Or payment page
+            } catch(e) { alert(e.message); }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>Sessions — Learneo</title>
+    <link rel="stylesheet" href="css/global.css">
+</head>
+<body>
+	<script src="js/theme.js"></script>
+	<script src="js/api.js"></script>
+	<script src="js/header.js"></script>
+	<script>
+	    renderHeader('skills'); // 'requests', 'profile', etc. ke liye change karein
+	</script>
+
+    <div class="container animate-in">
+        <h1 class="mt-4">My Sessions</h1>
+        <div id="sessionList" class="mt-3">
+            <p>Loading...</p>
+        </div>
+    </div>
+
+    <script src="js/theme.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        if(!localStorage.getItem('token')) window.location.href = 'login.html';
+        document.getElementById('theme-icon').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️';
+
+        async function loadSessions() {
+            try {
+                const res = await apiFetch('/api/sessions');
+                const sessions = res.data;
+                const container = document.getElementById('sessionList');
+
+                if(!sessions || sessions.length === 0) {
+                    container.innerHTML = '<p>No sessions booked yet.</p>';
+                    return;
+                }
+
+                container.innerHTML = sessions.map(s => `
+                    <div class="card mb-2" style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <h3>${s.skillName}</h3>
+                            <p>With: ${s.teacherName} • ${new Date(s.scheduledAt).toLocaleString()}</p>
+                            <p>Status: <strong>${s.status}</strong></p>
+                        </div>
+                        <div>
+                            ${s.status === 'SCHEDULED' ? `
+                                <button onclick="completeSession(${s.id})" class="btn btn-primary" style="padding: 5px 10px; font-size:0.8rem;">Mark Complete</button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `).join('');
+            } catch(e) { alert(e.message); }
+        }
+
+        async function completeSession(id) {
+            if(!confirm('Mark this session as completed?')) return;
+            try {
+                await apiFetch(`/api/sessions/${id}/complete`, 'PUT');
+                loadSessions();
+            } catch(e) { alert(e.message); }
+        }
+
+        loadSessions();
+    </script>
+</body>
+</html>

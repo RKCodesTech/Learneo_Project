@@ -1,0 +1,212 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap');
+
+:root, [data-theme="dark"] {
+    --bg-main: #18251E;        
+    --bg-card: #293A30;        
+    --bg-sidebar: #1F2E24;     
+    --bg-input: #1F2E24;       /* Input background */
+    
+    --text-primary: #F1F0E8;   
+    --text-secondary: #C5CBB5; 
+    --text-muted: #8E9A86;
+    
+    --color-primary: #9DB080;  
+    --color-primary-hover: #B3C79A;
+    --color-accent: #C16A5D;   
+    
+    --border-color: #3A4D40;
+    --shadow-sm: 0 2px 4px rgba(0,0,0,0.1);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+[data-theme="light"] {
+    --bg-main: #E9DFC9;        
+    --bg-card: #FCF9F2;        
+    --bg-sidebar: #263F32;     
+    --bg-input: #FCF9F2;       
+    
+    --text-primary: #263F32;   
+    --text-secondary: #3E3B33; 
+    --text-muted: #6B7265;
+    
+    --color-primary: #687747;  
+    --color-primary-hover: #57643B;
+    --color-accent: #A64B43;   
+    
+    --border-color: #E0D6C0;
+    --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+[data-theme="light"] .sidebar {
+    --text-primary: #FCF9F2;
+    --text-secondary: #C5CBB5;
+    --border-color: #3A4D40;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+h1, h2, h3, h4 { font-family: 'Playfair Display', serif; font-weight: 600; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.5rem; margin-bottom: 5px; }
+h3 { font-size: 1.1rem; }
+
+/* --- FORMS & INPUTS (Fixed Styling) --- */
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 12px 15px;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(157, 176, 128, 0.15);
+}
+
+.form-control::placeholder {
+    color: var(--text-muted);
+}
+
+select.form-control {
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%239DB080%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+    background-repeat: no-repeat;
+    background-position: right 15px top 50%;
+    background-size: 10px auto;
+}
+
+/* --- BUTTONS --- */
+.btn {
+    padding: 10px 20px; border-radius: 6px; font-size: 0.95rem; font-weight: 500;
+    cursor: pointer; border: none; transition: all 0.2s ease;
+    font-family: 'Inter', sans-serif;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+
+.btn-primary {
+    background-color: var(--color-primary);
+    color: var(--bg-main);
+}
+
+.btn-primary:hover {
+    background-color: var(--color-primary-hover);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+}
+
+.btn-outline {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+}
+
+.btn-outline:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+    transform: translateY(-2px);
+}
+
+/* --- LAYOUT GRID --- */
+.app-layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: 100vh;
+}
+
+/* --- LEFT SIDEBAR --- */
+.sidebar {
+    background-color: var(--bg-sidebar);
+    color: var(--text-primary);
+    padding: 30px 20px;
+    border-right: 1px solid var(--border-color);
+    display: flex; flex-direction: column;
+}
+
+.sidebar-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem; font-weight: 700;
+    color: var(--color-primary);
+    margin-bottom: 40px; padding-left: 10px;
+}
+
+.nav-item {
+    display: flex; align-items: center; gap: 15px;
+    padding: 12px 15px; color: var(--text-secondary);
+    text-decoration: none; border-radius: 8px; margin-bottom: 5px;
+    transition: all 0.2s ease; font-weight: 500;
+}
+
+.nav-item:hover, .nav-item.active {
+    background-color: rgba(157, 176, 128, 0.1);
+    color: var(--color-primary);
+}
+
+.nav-item svg { width: 20px; height: 20px; stroke-width: 1.5; }
+
+/* --- MAIN CONTENT --- */
+.main-content {
+    padding: 30px 40px;
+    overflow-y: auto;
+    max-width: 1200px;
+}
+
+.top-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 40px;
+}
+
+.welcome-text h1 { font-size: 1.6rem; margin-bottom: 5px; color: var(--text-primary); }
+.welcome-text p { color: var(--text-secondary); font-size: 0.95rem; }
+
+.header-icons { display: flex; align-items: center; gap: 20px; }
+.icon-btn { background: none; border: none; cursor: pointer; color: var(--text-secondary); transition: color 0.2s; }
+.icon-btn:hover { color: var(--color-primary); }
+
+/* --- CARDS --- */
+.card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 25px;
+    box-shadow: var(--shadow-sm);
+}
+
+/* --- ANIMATIONS --- */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.animate-fade { animation: fadeIn 0.4s ease forwards; }
+
+/* Mobile */
+@media (max-width: 768px) {
+    .app-layout { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+}

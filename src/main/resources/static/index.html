@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Learneo — Share Your Skills, Learn Something New</title>
+    <link rel="stylesheet" href="css/global.css">
+    <style>
+        /* Landing Page Specifics */
+        .hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 100px 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+            gap: 60px;
+        }
+        .hero-content { flex: 1; }
+        .hero-content h1 {
+            font-size: 4rem;
+            line-height: 1.1;
+            margin-bottom: 24px;
+        }
+        .hero-content h1 span { color: var(--color-sage); font-style: italic; }
+        .hero-content p {
+            font-size: 1.2rem;
+            max-width: 500px;
+            margin-bottom: 40px;
+        }
+        .hero-buttons { display: flex; gap: 16px; }
+        
+        .hero-image {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+        }
+        .editorial-box {
+            width: 100%;
+            max-width: 450px;
+            height: 350px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-md);
+        }
+        .editorial-box::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 30% 30%, rgba(154, 175, 139, 0.15), transparent 60%);
+        }
+        
+        .features {
+            padding: 100px 40px;
+            background-color: var(--bg-card);
+            text-align: center;
+        }
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 40px;
+            max-width: 1200px;
+            margin: 50px auto 0;
+        }
+        .feature-card {
+            padding: 40px;
+            text-align: left;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background-color: var(--bg-main);
+            transition: transform 0.3s;
+        }
+        .feature-card:hover { transform: translateY(-5px); }
+        .feature-card h3 { color: var(--color-sage); margin-bottom: 16px; }
+        
+        .landing-footer {
+            padding: 40px;
+            text-align: center;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+	<script src="js/theme.js"></script>
+	<script src="js/api.js"></script>
+	<script src="js/header.js"></script>
+	<script>
+	    renderHeader('skills'); // 'requests', 'profile', etc. ke liye change karein
+	</script>
+
+    <!-- Hero Section -->
+    <header class="hero animate-in">
+        <div class="hero-content">
+            <h1>Share your skills.<br><span>Learn something new.</span></h1>
+            <p>Connect with expert teachers and eager learners. Negotiate, schedule, and grow together on Learneo — the ultimate peer-to-peer learning platform.</p>
+            <div class="hero-buttons">
+                <a href="register.html" class="btn btn-primary btn-large">Get Started</a>
+                <a href="login.html" class="btn btn-outline btn-large">Explore Skills</a>
+            </div>
+        </div>
+        <div class="hero-image">
+            <div class="editorial-box">
+                <h2 style="color: var(--text-primary); opacity: 0.5;">[ Editorial Illustration ]</h2>
+            </div>
+        </div>
+    </header>
+
+    <!-- Features Section -->
+    <section class="features">
+        <h2 style="font-size: 2.5rem;">Why Choose Learneo?</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <h3>Teach</h3>
+                <p>List your skills and set your own rates. Share knowledge with students worldwide.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Learn</h3>
+                <p>Discover new skills, negotiate terms, and schedule sessions with expert teachers.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Connect</h3>
+                <p>Chat, negotiate, and build lasting learning relationships in real-time.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="landing-footer">
+        <p>&copy; 2026 Learneo. All rights reserved.</p>
+    </footer>
+
+    <script src="js/theme.js"></script>
+    <script>
+        // Set initial icon
+        const currentTheme = document.documentElement.getAttribute('data-theme');
+        document.getElementById('theme-icon').textContent = currentTheme === 'dark' ? '🌙' : '☀️';
+    </script>
+</body>
+</html>

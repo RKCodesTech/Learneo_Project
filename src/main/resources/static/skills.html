@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skills Directory — Learneo</title>
+    <link rel="stylesheet" href="css/global.css">
+    <style>
+        .skills-layout { display: grid; grid-template-columns: 350px 1fr; gap: 30px; align-items: start; }
+        .skill-list { display: flex; flex-direction: column; gap: 15px; }
+        .skill-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px; background-color: var(--bg-main);
+            border: 1px solid var(--border-color); border-radius: 8px; transition: border-color 0.2s;
+        }
+        .skill-item:hover { border-color: var(--color-primary); }
+        .skill-info h4 { margin: 0 0 5px 0; font-family: 'Inter', sans-serif; font-size: 1.1rem; color: var(--text-primary); }
+        .skill-info p { margin: 0; font-size: 0.85rem; color: var(--text-secondary); }
+        .badge {
+            display: inline-block; padding: 3px 10px; border-radius: 20px;
+            font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+            background-color: rgba(157, 176, 128, 0.15); color: var(--color-primary);
+            margin-left: 10px; vertical-align: middle;
+        }
+        .alert-danger {
+            padding: 12px; border-radius: 6px; margin-bottom: 20px;
+            background-color: rgba(193, 106, 93, 0.15); color: var(--color-accent);
+            border: 1px solid var(--color-accent); font-size: 0.9rem;
+        }
+        @media (max-width: 900px) { .skills-layout { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <div class="app-layout" id="appLayout">
+        <main class="main-content" id="mainContent">
+            <div class="skills-layout animate-fade">
+                
+                <!-- Add Skill Form -->
+                <div class="card">
+                    <h2>Add a Skill</h2>
+                    <p style="font-size: 0.9rem; margin-bottom: 25px; color: var(--text-secondary);">Share your knowledge with the community.</p>
+                    
+                    <div id="alert-box"></div>
+                    
+                    <form id="skillForm">
+                        <div class="form-group">
+                            <label>Skill Name</label>
+                            <input type="text" id="skillName" class="form-control" placeholder="e.g., Spring Boot" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Category</label>
+                            <input type="text" id="category" class="form-control" placeholder="e.g., Programming" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Role</label>
+                            <select id="roleType" class="form-control">
+                                <option value="TEACH">I want to Teach</option>
+                                <option value="LEARN">I want to Learn</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Skill Level</label>
+                            <select id="skillLevel" class="form-control" required>
+                                <option value="BEGINNER">Beginner</option>
+                                <option value="INTERMEDIATE">Intermediate</option>
+                                <option value="ADVANCED">Advanced</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Preferred Mode</label>
+                            <select id="preferredMode" class="form-control" required>
+                                <option value="ONLINE">Online</option>
+                                <option value="OFFLINE">Offline</option>
+                                <option value="BOTH">Both</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Description (Required)</label>
+                            <textarea id="description" class="form-control" rows="3" placeholder="Tell us about your experience with this skill..." required></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Hourly Rate (₹)</label>
+                            <input type="number" id="hourlyRate" class="form-control" placeholder="200" required min="0" step="50">
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;" id="submitBtn">
+                            Add Skill
+                        </button>
+                    </form>
+                </div>
+
+                <!-- My Skills List -->
+                <div class="card" style="min-height: 400px;">
+                    <h2>My Skills</h2>
+                    <p style="font-size: 0.9rem; margin-bottom: 25px; color: var(--text-secondary);">Skills you are currently teaching or learning.</p>
+                    <div id="mySkillsList" class="skill-list">
+                        <p style="color: var(--text-muted);">Loading skills...</p>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="js/theme.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/header.js"></script>
+    <script>
+        if(!localStorage.getItem('token')) window.location.href = 'login.html';
+
+        renderSidebarAndHeader('skills', 'Skills Directory');
+
+        function showAlert(containerId, message) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML = `<div class="alert-danger">${message}</div>`;
+        }
+
+        async function loadMySkills() {
+            try {
+                const res = await apiFetch('/api/skills/me');
+                const skills = res.data || [];
+                const container = document.getElementById('mySkillsList');
+                
+                if(skills.length === 0) {
+                    container.innerHTML = `
+                        <div style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
+                            <p>You haven't added any skills yet.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = '';
+                skills.forEach(s => {
+                    html += `
+                        <div class="skill-item">
+                            <div class="skill-info">
+                                <h4>${s.skillName} <span class="badge">${s.roleType}</span></h4>
+                                <p>${s.category} • ₹${s.hourlyRate}/hr • ${s.skillLevel}</p>
+                            </div>
+                            <button onclick="deleteSkill(${s.id})" class="btn btn-outline" style="border-color: var(--color-accent); color: var(--color-accent); padding: 6px 12px; font-size: 0.8rem;">Remove</button>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            } catch(e) { showAlert('alert-box', 'Failed to load skills.'); }
+        }
+
+        document.getElementById('skillForm').addEventListener('submit', async(e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            btn.textContent = 'Adding...';
+            btn.disabled = true;
+
+            // Sahi payload jisme description aur sahi skillLevel hai
+            const payload = {
+                skillName: document.getElementById('skillName').value.trim(),
+                category: document.getElementById('category').value.trim(),
+                roleType: document.getElementById('roleType').value,
+                skillLevel: document.getElementById('skillLevel').value, // Ab EXPERT nahi hai
+                description: document.getElementById('description').value.trim(), // Ye add kiya
+                preferredMode: document.getElementById('preferredMode').value,
+                hourlyRate: parseFloat(document.getElementById('hourlyRate').value),
+                offersFreeDemo: false
+            };
+
+            try {
+                await apiFetch('/api/skills', 'POST', payload);
+                
+                document.getElementById('skillForm').reset();
+                document.getElementById('alert-box').innerHTML = ''; 
+                loadMySkills(); 
+            } catch(e) {
+                showAlert('alert-box', e.message);
+            } finally {
+                btn.textContent = 'Add Skill';
+                btn.disabled = false;
+            }
+        });
+
+        async function deleteSkill(id) {
+            if(!confirm('Are you sure you want to remove this skill?')) return;
+            try {
+                await apiFetch(`/api/skills/${id}`, 'DELETE');
+                loadMySkills();
+            } catch(e) { alert(e.message); }
+        }
+
+        loadMySkills();
+    </script>
+</body>
+</html>
