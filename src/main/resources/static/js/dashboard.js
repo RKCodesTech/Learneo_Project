@@ -16,6 +16,7 @@ function renderTabContent() {
     const emptyMsg = document.getElementById('emptyMsg');
     const data = currentTab === 'tutors' ? tutorsData : learnersData;
     
+    // Empty State Handling
     if(!data || data.length === 0) {
         grid.innerHTML = '';
         emptyMsg.innerHTML = currentTab === 'tutors' 
@@ -56,7 +57,7 @@ function viewMore() {
     }
 }
 
-// --- Card Template (With Chat Button) ---
+// --- Card Template ---
 function createRecCard(user, type) {
     const name = user.userName || 'Learneo User';
     const initial = name.charAt(0).toUpperCase();
@@ -70,7 +71,6 @@ function createRecCard(user, type) {
     if(type === 'tutors' && user.hourlyRate) details.push(`₹${user.hourlyRate}/hr`);
     if(user.preferredMode) details.push(user.preferredMode);
 
-    // Action Button (Chat Redirect)
     return `
         <div class="rec-card">
             <div class="rec-avatar">${avatar}</div>
@@ -92,43 +92,51 @@ async function loadRecommendations() {
         const mySkillsRes = await apiFetch('/api/skills/me');
         const mySkills = mySkillsRes.data || [];
 
+        console.log("1. My Skills Data:", mySkills);
+
         if(mySkills.length === 0) {
             renderTabContent();
             return;
         }
 
-        // 1. Get skills I want to LEARN (to find Tutors)
+        // Split skills based on role
         const learnSkills = mySkills.filter(s => s.roleType === 'LEARN');
-        // 2. Get skills I want to TEACH (to find Learners)
         const teachSkills = mySkills.filter(s => s.roleType === 'TEACH');
 
-        // Fetch Tutors
+        console.log("2. My LEARN skills:", learnSkills);
+        console.log("3. My TEACH skills:", teachSkills);
+
+        // Fetch Tutors (Based on my LEARN skills)
         if(learnSkills.length > 0) {
-            // Fetch teachers for each skill I want to learn
             const promises = learnSkills.map(s => apiFetch(`/api/skills/${s.skillId}/teachers`));
             const results = await Promise.all(promises);
             const allTeachers = results.flatMap(r => r.data || []);
             
-            // Deduplicate by userId, EXCLUDE MYSELF
             tutorsData = Array.from(new Map(
                 allTeachers
                 .filter(u => u.userId !== currentUser.id) 
                 .map(u => [u.userId, u])
             ).values());
+            
+            console.log("4. Found Tutors:", tutorsData);
         }
 
-        // Fetch Learners
+        // Fetch Learners (Based on my TEACH skills)
         if(teachSkills.length > 0) {
             const promises = teachSkills.map(s => apiFetch(`/api/skills/${s.skillId}/learners`));
             const results = await Promise.all(promises);
+            
+            console.log("5. Raw API Response for Learners:", results);
+            
             const allLearners = results.flatMap(r => r.data || []);
             
-            // Deduplicate by userId, EXCLUDE MYSELF
             learnersData = Array.from(new Map(
                 allLearners
                 .filter(u => u.userId !== currentUser.id)
                 .map(u => [u.userId, u])
             ).values());
+            
+            console.log("6. Found Learners (After Filter):", learnersData);
         }
 
         renderTabContent();
@@ -137,7 +145,7 @@ async function loadRecommendations() {
     }
 }
 
-// --- Fetch Recent Activity ---
+// --- Fetch Recent Activity (Right Sidebar) ---
 async function loadActivity() {
     try {
         const res = await apiFetch('/api/notifications');
@@ -155,9 +163,11 @@ async function loadActivity() {
                 <div class="activity-text">${n.message}</div>
             </div>
         `).join('');
-    } catch(e) {}
+    } catch(e) {
+        console.error("Failed to load activity", e);
+    }
 }
 
-// Init
+// Initialize
 loadRecommendations();
 loadActivity();
