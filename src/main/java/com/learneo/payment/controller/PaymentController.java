@@ -1,6 +1,7 @@
 package com.learneo.payment.controller;
 
 import com.learneo.common.dto.ApiResponse;
+import com.learneo.payment.dto.PaymentDetailResponse;
 import com.learneo.payment.dto.PaymentInitiateRequest;
 import com.learneo.payment.dto.PaymentResponse;
 import com.learneo.payment.service.PaymentService;
@@ -11,6 +12,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/payments")
@@ -34,22 +37,41 @@ public class PaymentController {
                 .body(ApiResponse.success("Payment initiated successfully", response));
     }
 
-    @PostMapping("/{id}/complete")
-    public ResponseEntity<ApiResponse<PaymentResponse>> completePayment(
+    @PostMapping("/{id}/submit-utr")
+    public ResponseEntity<ApiResponse<PaymentResponse>> submitUtr(
             Authentication authentication,
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body) {
         Long userId = currentUserId(authentication);
-        PaymentResponse response = paymentService.completePayment(userId, id);
-        return ResponseEntity.ok(ApiResponse.success("Payment completed successfully", response));
+        String utr = body.get("utr");
+        PaymentResponse response = paymentService.submitUtr(userId, id, utr);
+        return ResponseEntity.ok(ApiResponse.success("UTR submitted successfully", response));
     }
 
-    @PostMapping("/{id}/fail")
-    public ResponseEntity<ApiResponse<PaymentResponse>> failPayment(
+    @PostMapping("/{id}/verify")
+    public ResponseEntity<ApiResponse<PaymentResponse>> verifyPayment(
             Authentication authentication,
             @PathVariable Long id) {
         Long userId = currentUserId(authentication);
-        PaymentResponse response = paymentService.failPayment(userId, id);
-        return ResponseEntity.ok(ApiResponse.success("Payment failed", response));
+        PaymentResponse response = paymentService.verifyPayment(userId, id);
+        return ResponseEntity.ok(ApiResponse.success("Payment verified successfully", response));
+    }
+
+    @PostMapping("/{id}/reject")
+    public ResponseEntity<ApiResponse<PaymentResponse>> rejectPayment(
+            Authentication authentication,
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body) {
+        Long userId = currentUserId(authentication);
+        String reason = body.get("reason");
+        PaymentResponse response = paymentService.rejectPayment(userId, id, reason);
+        return ResponseEntity.ok(ApiResponse.success("Payment rejected successfully", response));
+    }
+
+    @GetMapping("/tutor/{tutorId}/details")
+    public ResponseEntity<ApiResponse<PaymentDetailResponse>> getTutorPaymentDetails(@PathVariable Long tutorId) {
+        PaymentDetailResponse response = paymentService.getTutorPaymentDetails(tutorId);
+        return ResponseEntity.ok(ApiResponse.success("Tutor payment details fetched", response));
     }
 
     @GetMapping("/{id}")

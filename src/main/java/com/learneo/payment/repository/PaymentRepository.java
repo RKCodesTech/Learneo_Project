@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
+import java.sql.Types;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,7 +22,7 @@ public class PaymentRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    private static final RowMapper<Payment> PAYMENT_ROW_MAPPER = (rs, rowNum) -> {
+    private static final RowMapper<Payment> ROW_MAPPER = (rs, rowNum) -> {
         Payment p = new Payment();
         p.setId(rs.getLong("id"));
         p.setNegotiationId(rs.getLong("negotiation_id"));
@@ -30,6 +31,10 @@ public class PaymentRepository {
         p.setPaymentMethod(rs.getString("payment_method"));
         p.setStatus(rs.getString("status"));
         p.setTransactionReference(rs.getString("transaction_reference"));
+        p.setUtrReference(rs.getString("utr_reference"));
+        p.setVerifiedByTeacher(rs.getBoolean("verified_by_teacher"));
+        p.setVerifiedAt(rs.getTimestamp("verified_at") != null ? rs.getTimestamp("verified_at").toLocalDateTime() : null);
+        p.setRejectionReason(rs.getString("rejection_reason"));
         p.setCreatedAt(rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null);
         p.setUpdatedAt(rs.getTimestamp("updated_at") != null ? rs.getTimestamp("updated_at").toLocalDateTime() : null);
         return p;
@@ -38,7 +43,6 @@ public class PaymentRepository {
     public Long insert(Payment payment) {
         String sql = "INSERT INTO payments (negotiation_id, payer_id, amount, payment_method, status, transaction_reference, created_at, updated_at) " +
                 "VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())";
-
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
@@ -50,26 +54,35 @@ public class PaymentRepository {
             ps.setString(6, payment.getTransactionReference());
             return ps;
         }, keyHolder);
-
         Number key = keyHolder.getKey();
-        if (key == null) throw new IllegalStateException("Failed to get generated id for payment");
+        if (key == null) throw new IllegalStateException("Failed to get generated id");
         return key.longValue();
     }
 
     public Optional<Payment> findById(Long id) {
         String sql = "SELECT * FROM payments WHERE id = ?";
-        List<Payment> results = jdbcTemplate.query(sql, PAYMENT_ROW_MAPPER, id);
+        List<Payment> results = jdbcTemplate.query(sql, ROW_MAPPER, id);
         return results.stream().findFirst();
     }
 
     public Optional<Payment> findByNegotiationId(Long negotiationId) {
         String sql = "SELECT * FROM payments WHERE negotiation_id = ?";
-        List<Payment> results = jdbcTemplate.query(sql, PAYMENT_ROW_MAPPER, negotiationId);
+        List<Payment> results = jdbcTemplate.query(sql, ROW_MAPPER, negotiationId);
         return results.stream().findFirst();
     }
 
-    public boolean updateStatus(Long id, String newStatus) {
-        String sql = "UPDATE payments SET status = ?, updated_at = NOW() WHERE id = ? AND status = 'PENDING'";
-        return jdbcTemplate.update(sql, newStatus, id) > 0;
+    public boolean submitUtr(Long id, String utr) {
+        String sql = "UPDATE payments SET utr_reference = ?, status = 'PENDING_VERIFICATION', updated_at = NOW() WHERE id = ? AND status IN ('PENDING', 'REJECTED')";
+        return jdbcTemplate.update(sql, utr, id) > 0;
+    }
+
+    public boolean verifyPayment(Long id) {
+        String sql = "UPDATE payments SET status = 'COMPLETED', verified_by_teacher = TRUE, verified_at = NOW(), updated_at = NOW() WHERE id = ? AND status = 'PENDING_VERIFICATION'";
+        return jdbcTemplate.update(sql, id) > 0;
+    }
+
+    public boolean rejectPayment(Long id, String reason) {
+        String sql = "UPDATE payments SET status = 'REJECTED', rejection_reason = ?, updated_at = NOW() WHERE id = ? AND status = 'PENDING_VERIFICATION'";
+        return jdbcTemplate.update(sql, reason, id) > 0;
     }
 }
