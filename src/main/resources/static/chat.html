@@ -19,40 +19,41 @@
         .user-item { padding: 15px 20px; border-bottom: 1px solid var(--border-color); cursor: pointer; transition: background 0.2s; display: flex; align-items: center; gap: 15px; }
         .user-item:hover, .user-item.active { background-color: rgba(157, 176, 128, 0.1); border-left: 3px solid var(--color-primary); }
         
-        .user-avatar { width: 40px; height: 40px; border-radius: 50%; background-color: var(--color-primary); color: var(--bg-main); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.1rem; flex-shrink: 0; }
+        /* Avatar Styling */
+        .user-avatar { 
+            width: 40px; height: 40px; border-radius: 50%; 
+            background-color: var(--bg-elevated); color: var(--color-primary); 
+            display: flex; align-items: center; justify-content: center; 
+            flex-shrink: 0; overflow: hidden;
+        }
+        .user-avatar svg { width: 20px; height: 20px; opacity: 0.7; }
+        
         .user-info h4 { margin: 0 0 3px 0; font-size: 0.95rem; color: var(--text-primary); }
         .user-info p { margin: 0; font-size: 0.8rem; color: var(--text-secondary); }
 
         .chat-main { display: flex; flex-direction: column; background-color: var(--bg-card); }
-        .chat-header { padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 15px; background-color: var(--bg-card); z-index: 10;}
+        
+        /* Clickable Header */
+        .chat-header { padding: 15px 20px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 15px; background-color: var(--bg-card); z-index: 10; cursor: pointer; transition: background 0.2s; }
+        .chat-header:hover { background-color: var(--bg-elevated); }
+        .chat-header h3 { margin: 0; font-size: 1.1rem; color: var(--text-primary); }
+        .chat-header p { margin: 0; font-size: 0.8rem; color: var(--text-secondary); }
+
         .chat-messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; background-image: radial-gradient(circle at 50% 50%, rgba(157, 176, 128, 0.03), transparent 70%); }
 
-        /* Message Bubbles */
         .message-wrapper { display: flex; flex-direction: column; max-width: 70%; position: relative; }
         .message-wrapper.sent { align-self: flex-end; align-items: flex-end; }
         .message-wrapper.received { align-self: flex-start; align-items: flex-start; }
-
-        .message-bubble {
-            padding: 12px 18px; border-radius: 12px; font-size: 0.95rem; line-height: 1.4; word-wrap: break-word;
-            position: relative; transition: all 0.2s;
-        }
+        .message-bubble { padding: 12px 18px; border-radius: 12px; font-size: 0.95rem; line-height: 1.4; word-wrap: break-word; position: relative; transition: all 0.2s; }
         .sent .message-bubble { background-color: var(--color-primary); color: var(--bg-main); border-bottom-right-radius: 2px; }
         .received .message-bubble { background-color: var(--bg-main); color: var(--text-primary); border: 1px solid var(--border-color); border-bottom-left-radius: 2px; }
-        
         .message-bubble.deleted { font-style: italic; opacity: 0.6; background-color: transparent !important; border: 1px dashed var(--border-color); color: var(--text-muted) !important; }
 
-        /* Hover Actions (Edit/Delete) */
-        .message-actions {
-            display: none; position: absolute; top: -25px; right: 0; gap: 8px;
-            background: var(--bg-elevated); padding: 5px 10px; border-radius: 20px; border: 1px solid var(--border-color);
-            box-shadow: var(--shadow-sm); z-index: 5;
-        }
+        .message-actions { display: none; position: absolute; top: -25px; right: 0; gap: 8px; background: var(--bg-elevated); padding: 5px 10px; border-radius: 20px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); z-index: 5; }
         .sent:hover .message-actions { display: flex; }
-        
         .action-btn { background: none; border: none; cursor: pointer; font-size: 0.9rem; color: var(--text-secondary); transition: color 0.2s; }
         .action-btn:hover { color: var(--color-accent); }
 
-        /* Message Status (Seen / Delivered) */
         .message-status { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; display: flex; align-items: center; gap: 4px; }
         .seen-tick { color: var(--color-primary); font-weight: bold; }
 
@@ -70,7 +71,6 @@
         <main class="main-content" id="mainContent">
             <div class="chat-container animate-fade">
                 
-                <!-- Contacts Sidebar -->
                 <div class="chat-sidebar">
                     <div class="chat-sidebar-header">People to Chat</div>
                     <div id="contactsList">
@@ -78,9 +78,9 @@
                     </div>
                 </div>
 
-                <!-- Chat Window -->
                 <div class="chat-main" id="chatWindow" style="display: none;">
-                    <div class="chat-header" id="chatHeader"></div>
+                    <!-- Header is now clickable -->
+                    <div class="chat-header" id="chatHeader" onclick="goToProfile()"></div>
                     <div class="chat-messages" id="chatMessages"></div>
                     <div class="chat-input-area">
                         <input type="text" id="messageInput" placeholder="Type your message here..." autocomplete="off">
@@ -88,7 +88,6 @@
                     </div>
                 </div>
 
-                <!-- Placeholder -->
                 <div class="chat-main chat-empty" id="chatPlaceholder">
                     <svg width="60" height="60" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="margin-bottom: 20px; opacity: 0.5;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
                     <h3>Your Messages</h3>
@@ -111,11 +110,12 @@
         let stompClient = null;
         let contactsMap = new Map(); 
 
-        // --- WebSocket Connection ---
+        // SVG Default Avatar
+        const defaultAvatarSvg = `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>`;
+
         function connectWebSocket() {
             const socket = new SockJS('http://localhost:8080/ws');
             stompClient = Stomp.over(socket);
-            
             stompClient.connect({}, () => {
                 stompClient.subscribe(`/topic/user/${currentUser.id}`, (msg) => {
                     const message = JSON.parse(msg.body);
@@ -126,13 +126,11 @@
             });
         }
 
-        // --- Load Contacts ---
         async function loadContacts() {
             const container = document.getElementById('contactsList');
             try {
                 const mySkillsRes = await apiFetch('/api/skills/me');
                 const mySkills = mySkillsRes.data || [];
-                
                 let allContacts = [];
 
                 const learnSkills = mySkills.filter(s => s.roleType === 'LEARN');
@@ -159,10 +157,15 @@
                 let html = '';
                 uniqueContacts.forEach(u => {
                     contactsMap.set(u.userId, u.userName);
-                    const initial = (u.userName || 'U').charAt(0).toUpperCase();
+                    
+                    // Use photo if exists, else SVG
+                    const avatarContent = u.userProfilePhoto 
+                        ? `<img src="${u.userProfilePhoto}" style="width: 100%; height: 100%; object-fit: cover;">` 
+                        : defaultAvatarSvg;
+
                     html += `
                         <div class="user-item" id="contact-${u.userId}" onclick="openChat(${u.userId}, '${u.userName}')">
-                            <div class="user-avatar">${initial}</div>
+                            <div class="user-avatar">${avatarContent}</div>
                             <div class="user-info">
                                 <h4>${u.userName}</h4>
                                 <p>${u.skillName}</p>
@@ -183,7 +186,6 @@
             }
         }
 
-        // --- Open Chat ---
         async function openChat(userId, userName) {
             selectedUserId = userId;
             document.getElementById('chatPlaceholder').style.display = 'none';
@@ -194,8 +196,11 @@
             if(activeContact) activeContact.classList.add('active');
 
             document.getElementById('chatHeader').innerHTML = `
-                <div class="user-avatar">${userName.charAt(0).toUpperCase()}</div>
-                <h3 style="margin: 0; font-size: 1.1rem;">${userName}</h3>
+                <div class="user-avatar">${defaultAvatarSvg}</div>
+                <div>
+                    <h3>${userName}</h3>
+                    <p>Click to view profile</p>
+                </div>
             `;
 
             try {
@@ -214,19 +219,22 @@
             } catch(e) { console.error(e); }
         }
 
-        // --- Append Message to UI ---
+        function goToProfile() {
+            if(selectedUserId) {
+                window.location.href = `public-profile.html?id=${selectedUserId}`;
+            }
+        }
+
         function appendMessage(msg, type) {
             const container = document.getElementById('chatMessages');
             if(container.innerHTML.includes('No messages yet')) container.innerHTML = '';
 
-            // Avoid duplicate messages if WebSocket sends it while we are fetching
             if(document.getElementById(`msg-${msg.id}`)) return;
 
             const wrapper = document.createElement('div');
             wrapper.className = `message-wrapper ${type}`;
             wrapper.id = `msg-${msg.id}`;
 
-            // Build Status Tick (Only for sent messages)
             let statusHtml = '';
             if(type === 'sent') {
                 statusHtml = `<div class="message-status" id="status-${msg.id}">
@@ -234,7 +242,6 @@
                 </div>`;
             }
 
-            // Build Actions (Edit/Delete)
             let actionsHtml = '';
             if(type === 'sent' && !msg.deleted) {
                 actionsHtml = `
@@ -257,7 +264,6 @@
             container.scrollTop = container.scrollHeight;
         }
 
-        // --- Send Message ---
         async function sendMessage() {
             const input = document.getElementById('messageInput');
             const content = input.value.trim();
@@ -269,36 +275,30 @@
                     receiverId: parseInt(selectedUserId),
                     content: content
                 });
-                // WebSocket should ideally handle this, but we append instantly for speed
                 appendMessage(res.data, 'sent');
             } catch(e) { alert("Failed to send: " + e.message); }
         }
 
-        // --- Edit Message ---
         async function editMessage(msgId, oldContent) {
             const newContent = prompt("Edit your message:", oldContent);
             if(newContent && newContent.trim() !== "" && newContent !== oldContent) {
                 try {
                     await apiFetch(`/api/chat/${msgId}/edit`, 'PUT', { content: newContent });
-                    // Update UI without reload
                     const bubble = document.querySelector(`#msg-${msgId} .message-bubble`);
                     if(bubble) bubble.textContent = newContent;
                 } catch(e) { alert("Failed to edit: " + e.message); }
             }
         }
 
-        // --- Delete Message ---
         async function deleteMessage(msgId) {
             if(!confirm("Are you sure you want to unsend this message?")) return;
             try {
                 await apiFetch(`/api/chat/${msgId}`, 'DELETE');
-                // Update UI without reload
                 const wrapper = document.querySelector(`#msg-${msgId}`);
                 if(wrapper) {
                     const bubble = wrapper.querySelector('.message-bubble');
                     bubble.classList.add('deleted');
                     bubble.textContent = "This message was unsent";
-                    // Hide actions
                     const actions = wrapper.querySelector('.message-actions');
                     if(actions) actions.style.display = 'none';
                 }

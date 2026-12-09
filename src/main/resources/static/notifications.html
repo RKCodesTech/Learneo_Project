@@ -2,59 +2,142 @@
 <html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Notifications — Learneo</title>
     <link rel="stylesheet" href="css/global.css">
     <style>
-        .notif-item { padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: flex-start; }
-        .notif-item:last-child { border-bottom: none; }
-        .notif-item.unread { background: rgba(154, 175, 139, 0.05); }
-        .notif-time { font-size: 0.75rem; color: var(--text-secondary); }
+        .notification-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .notif-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .notif-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            gap: 15px;
+            align-items: flex-start;
+            transition: all 0.2s;
+        }
+
+        .notif-card.unread {
+            border-left: 4px solid var(--color-primary);
+            background-color: rgba(157, 176, 128, 0.05);
+        }
+
+        .notif-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--bg-main);
+            color: var(--color-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .notif-content h4 {
+            margin: 0 0 5px 0;
+            font-size: 1rem;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .notif-content p {
+            margin: 0;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .notif-time {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+            display: block;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            background-color: var(--bg-card);
+            border: 1px dashed var(--border-color);
+            border-radius: 12px;
+            color: var(--text-muted);
+        }
     </style>
 </head>
 <body>
-	<script src="js/theme.js"></script>
-	<script src="js/api.js"></script>
-	<script src="js/header.js"></script>
-	<script>
-	    renderHeader('skills'); // 'requests', 'profile', etc. ke liye change karein
-	</script>
 
-    <div class="container animate-in">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 40px;">
-            <h1>Notifications</h1>
-            <button onclick="markAllRead()" class="btn btn-outline">Mark all as read</button>
-        </div>
-        <div id="alert-box"></div>
+    <div class="app-layout" id="appLayout">
+        <main class="main-content" id="mainContent">
+            <div class="notification-container animate-fade">
+                
+                <div class="notif-header">
+                    <h2 style="font-family: 'Playfair Display', serif; font-size: 1.8rem; margin: 0;">Your Notifications</h2>
+                    <button onclick="markAllRead()" class="btn btn-outline" style="font-size: 0.85rem;">Mark All as Read</button>
+                </div>
 
-        <div class="card mt-3" id="notifList">
-            <p style="padding: 20px;">Loading...</p>
-        </div>
+                <div id="alert-box"></div>
+
+                <div id="notificationsList">
+                    <p style="text-align: center; color: var(--text-muted);">Loading notifications...</p>
+                </div>
+
+            </div>
+        </main>
     </div>
 
     <script src="js/theme.js"></script>
     <script src="js/api.js"></script>
+    <script src="js/header.js"></script>
     <script>
         if(!localStorage.getItem('token')) window.location.href = 'login.html';
-        document.getElementById('theme-icon').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️';
+        renderSidebarAndHeader('notifications', 'Notifications');
 
         async function loadNotifications() {
+            const container = document.getElementById('notificationsList');
             try {
                 const res = await apiFetch('/api/notifications');
-                const notifs = res.data;
-                const container = document.getElementById('notifList');
+                const notifs = res.data || [];
 
-                if(!notifs || notifs.length === 0) {
-                    container.innerHTML = '<p style="padding: 20px;">No notifications yet.</p>';
+                if(notifs.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <svg width="48" height="48" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="margin-bottom: 15px; opacity: 0.5;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                            <h3>You're all caught up!</h3>
+                            <p>No new notifications at the moment.</p>
+                        </div>
+                    `;
                     return;
                 }
 
                 let html = '';
                 notifs.forEach(n => {
+                    // Icon based on notification type
+                    let iconSvg = `<svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`; // Default Info
+                    if(n.type === 'CHAT_MESSAGE') {
+                        iconSvg = `<svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>`;
+                    } else if(n.type === 'LEARNING_REQUEST' || n.type === 'REQUEST_ACCEPTED') {
+                        iconSvg = `<svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>`;
+                    }
+
                     html += `
-                        <div class="notif-item ${n.isRead ? '' : 'unread'}">
-                            <div>
-                                <strong>${n.type}</strong>
-                                <p style="margin: 5px 0; font-size: 0.9rem;">${n.message}</p>
+                        <div class="notif-card ${n.isRead ? '' : 'unread'}">
+                            <div class="notif-icon">${iconSvg}</div>
+                            <div class="notif-content" style="flex: 1;">
+                                <h4>${n.type.replace('_', ' ')}</h4>
+                                <p>${n.message}</p>
                                 <span class="notif-time">${new Date(n.createdAt).toLocaleString()}</span>
                             </div>
                             ${!n.isRead ? `<button onclick="markRead(${n.id})" class="btn btn-outline" style="padding: 4px 8px; font-size: 0.75rem;">Mark Read</button>` : ''}
@@ -62,7 +145,9 @@
                     `;
                 });
                 container.innerHTML = html;
-            } catch(e) { showAlert('alert-box', e.message); }
+            } catch(e) {
+                container.innerHTML = `<p style="text-align: center; color: var(--color-accent);">Failed to load: ${e.message}</p>`;
+            }
         }
 
         async function markRead(id) {

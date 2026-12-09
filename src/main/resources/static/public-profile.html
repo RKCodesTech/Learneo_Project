@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile — Learneo</title>
+    <link rel="stylesheet" href="css/global.css">
+    <style>
+        .profile-layout {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 30px;
+            align-items: start;
+            margin-top: 20px;
+        }
+
+        /* Left Sidebar (User Info) */
+        .profile-sidebar {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            position: sticky;
+            top: 100px;
+        }
+        
+        .profile-avatar-large {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background-color: var(--color-primary);
+            color: var(--bg-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 0 auto 20px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .profile-name { font-size: 1.5rem; color: var(--text-primary); margin-bottom: 5px; font-family: 'Playfair Display', serif;}
+        .profile-role { font-size: 0.85rem; color: var(--color-primary); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; margin-bottom: 15px;}
+        .profile-bio { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 20px; font-style: italic; }
+        .profile-meta { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 20px; }
+        
+        .action-buttons { display: flex; flex-direction: column; gap: 10px; }
+        .btn-full { width: 100%; }
+
+        /* Right Content Area */
+        .profile-content { display: flex; flex-direction: column; gap: 30px; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .stat-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        .stat-number { font-size: 2rem; color: var(--color-primary); font-weight: 700; font-family: 'Inter', sans-serif;}
+        .stat-label { font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;}
+
+        /* Skills & Reviews sections */
+        .section-title { font-size: 1.4rem; color: var(--text-primary); margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+        
+        .skills-list { display: flex; flex-wrap: wrap; gap: 15px; }
+        .skill-badge {
+            background-color: var(--bg-main); border: 1px solid var(--border-color);
+            padding: 15px 20px; border-radius: 8px; flex: 1 1 calc(50% - 15px);
+        }
+        .skill-badge h4 { margin: 0 0 5px 0; color: var(--text-primary); font-size: 1.1rem; }
+        .skill-badge p { margin: 0; font-size: 0.85rem; color: var(--text-secondary); }
+        .skill-level { font-size: 0.75rem; color: var(--color-primary); font-weight: 600; margin-top: 5px; display: block; }
+
+        /* Reviews */
+        .review-card {
+            background-color: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 20px; margin-bottom: 15px;
+        }
+        .review-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .reviewer-name { font-weight: 600; color: var(--text-primary); }
+        .review-stars { color: var(--color-accent); font-size: 1.1rem; }
+        .review-comment { font-size: 0.95rem; color: var(--text-secondary); line-height: 1.5; font-style: italic; }
+        .review-date { font-size: 0.75rem; color: var(--text-muted); margin-top: 10px; display: block; }
+
+        .empty-state { color: var(--text-muted); font-size: 0.95rem; font-style: italic; padding: 20px; background: var(--bg-main); border-radius: 8px; border: 1px dashed var(--border-color); }
+
+        @media (max-width: 900px) {
+            .profile-layout { grid-template-columns: 1fr; }
+            .profile-sidebar { position: static; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-layout" id="appLayout">
+        <main class="main-content" id="mainContent">
+            
+            <div id="loadingState" style="text-align: center; padding: 50px; color: var(--text-muted);">
+                Loading profile...
+            </div>
+
+            <div id="profileContent" style="display: none;" class="animate-fade">
+                <div class="profile-layout">
+                    
+                    <!-- Left Sidebar -->
+                    <div class="profile-sidebar">
+                        <div class="profile-avatar-large" id="avatarInitial">U</div>
+                        <h2 class="profile-name" id="userName">User Name</h2>
+                        <div class="profile-role" id="userRole">Role</div>
+                        <p class="profile-bio" id="userBio">No bio provided.</p>
+                        <p class="profile-meta" id="memberSince">Member since: --</p>
+                        
+                        <div class="action-buttons">
+                            <button onclick="messageUser()" class="btn btn-primary btn-full">Send Message</button>
+                            <button onclick="reportUser()" class="btn btn-outline btn-full" style="border-color: var(--color-accent); color: var(--color-accent);">Report User</button>
+                        </div>
+                    </div>
+
+                    <!-- Right Content -->
+                    <div class="profile-content">
+                        
+                        <!-- Stats -->
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <div class="stat-number" id="statTeacher">0</div>
+                                <div class="stat-label">Classes Taught</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" id="statLearner">0</div>
+                                <div class="stat-label">Classes Learned</div>
+                            </div>
+                        </div>
+
+                        <!-- Skills -->
+                        <div>
+                            <h3 class="section-title">Skills & Expertise</h3>
+                            <div class="skills-list" id="skillsList">
+                                <!-- Rendered by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Reviews -->
+                        <div>
+                            <h3 class="section-title" id="reviewTitle">Reviews & Feedback</h3>
+                            <div id="reviewsList">
+                                <!-- Rendered by JS -->
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="js/theme.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/header.js"></script>
+    <script>
+        if(!localStorage.getItem('token')) window.location.href = 'login.html';
+        renderSidebarAndHeader('profile', 'User Profile'); // Active page can be left blank or set
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const targetUserId = urlParams.get('id');
+        let currentProfile = null;
+
+        if (!targetUserId) {
+            alert("No user ID provided.");
+            window.location.href = 'dashboard.html';
+        }
+
+        async function loadPublicProfile() {
+            try {
+                const res = await apiFetch(`/api/users/${targetUserId}/public-profile`);
+                currentProfile = res.data;
+                
+                // 1. Basic Info
+                document.getElementById('userName').textContent = currentProfile.name;
+                document.getElementById('avatarInitial').textContent = currentProfile.name.charAt(0).toUpperCase();
+                document.getElementById('userRole').textContent = currentProfile.role;
+                document.getElementById('userBio').textContent = currentProfile.bio || "No bio provided.";
+                
+                if (currentProfile.createdAt) {
+                    const date = new Date(currentProfile.createdAt).toLocaleDateString("en-US", { year: 'numeric', month: 'long' });
+                    document.getElementById('memberSince').textContent = `Member since: ${date}`;
+                }
+
+                // 2. Stats
+                document.getElementById('statTeacher').textContent = currentProfile.completedSessionsAsTeacher || 0;
+                document.getElementById('statLearner').textContent = currentProfile.completedSessionsAsLearner || 0;
+
+                // 3. Skills
+                const skillsContainer = document.getElementById('skillsList');
+                if (!currentProfile.skills || currentProfile.skills.length === 0) {
+                    skillsContainer.innerHTML = '<div class="empty-state">No skills listed yet.</div>';
+                } else {
+                    skillsContainer.innerHTML = currentProfile.skills.map(s => `
+                        <div class="skill-badge">
+                            <h4>${s.skillName} <span style="font-size: 0.7rem; color: var(--text-muted);">(${s.roleType})</span></h4>
+                            <p>${s.description || 'No description provided.'}</p>
+                            ${s.hourlyRate && s.roleType === 'TEACH' ? `<span class="skill-level">₹${s.hourlyRate}/hr • ${s.skillLevel}</span>` : ''}
+                        </div>
+                    `).join('');
+                }
+
+                // 4. Reviews
+                const reviewsContainer = document.getElementById('reviewsList');
+                document.getElementById('reviewTitle').textContent = `Reviews & Feedback (${currentProfile.totalReviews})`;
+                
+                if (!currentProfile.recentReviews || currentProfile.recentReviews.length === 0) {
+                    reviewsContainer.innerHTML = '<div class="empty-state">No reviews received yet.</div>';
+                } else {
+                    reviewsContainer.innerHTML = currentProfile.recentReviews.map(r => `
+                        <div class="review-card">
+                            <div class="review-header">
+                                <span class="reviewer-name">${r.reviewerName}</span>
+                                <span class="review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+                            </div>
+                            <p class="review-comment">"${r.comment || 'No written feedback.'}"</p>
+                            <span class="review-date">${new Date(r.createdAt).toLocaleDateString()}</span>
+                        </div>
+                    `).join('');
+                }
+
+                document.getElementById('loadingState').style.display = 'none';
+                document.getElementById('profileContent').style.display = 'block';
+
+            } catch (e) {
+                document.getElementById('loadingState').textContent = "Failed to load profile: " + e.message;
+            }
+        }
+
+        function messageUser() {
+            window.location.href = `chat.html?userId=${targetUserId}`;
+        }
+
+        function reportUser() {
+            const reason = prompt("Why are you reporting this user? (e.g., inappropriate behavior, spam)");
+            if (reason && reason.trim() !== "") {
+                apiFetch('/api/reports', 'POST', {
+                    reportedEntityType: 'USER',
+                    reportedEntityId: parseInt(targetUserId),
+                    reason: reason
+                }).then(() => {
+                    alert("User reported successfully.");
+                }).catch(e => {
+                    alert("Failed to report: " + e.message);
+                });
+            }
+        }
+
+        loadPublicProfile();
+    </script>
+</body>
+</html>

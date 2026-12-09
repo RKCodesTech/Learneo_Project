@@ -57,7 +57,7 @@ function viewMore() {
     }
 }
 
-// --- Card Template ---
+// --- Card Template (FIXED) ---
 function createRecCard(user, type) {
     const name = user.userName || 'Learneo User';
     const initial = name.charAt(0).toUpperCase();
@@ -71,16 +71,20 @@ function createRecCard(user, type) {
     if(type === 'tutors' && user.hourlyRate) details.push(`₹${user.hourlyRate}/hr`);
     if(user.preferredMode) details.push(user.preferredMode);
 
+    // Using safe single quotes inside the onclick attribute
     return `
-        <div class="rec-card">
-            <div class="rec-avatar">${avatar}</div>
-            <div class="rec-info">
-                <h3>${name}</h3>
-                <p>${details.join(' • ')}</p>
-                ${user.description ? `<div class="rec-desc">"${user.description}"</div>` : ''}
+        <div class="rec-card" style="cursor: pointer; display: flex; flex-direction: column;" onclick="window.location.href='public-profile.html?id=${user.userId}'">
+            <div style="display: flex; align-items: flex-start; gap: 15px; width: 100%;">
+                <div class="rec-avatar">${avatar}</div>
+                <div class="rec-info" style="flex: 1;">
+                    <h3 style="margin-bottom: 5px;">${name}</h3>
+                    <p style="margin: 0; color: var(--text-secondary); font-size: 0.9rem;">${details.join(' • ')}</p>
+                    ${user.description ? `<div class="rec-desc" style="margin-top: 5px; font-size: 0.85rem; color: var(--text-muted); font-style: italic;">"${user.description}"</div>` : ''}
+                </div>
             </div>
-            <div style="margin-top: 15px;">
-                <a href="chat.html?userId=${user.userId}" class="btn btn-outline" style="font-size: 0.85rem; padding: 6px 12px;">Message</a>
+            <div style="margin-top: 15px; display: flex; justify-content: space-between; align-items: center; width: 100%; border-top: 1px solid var(--border-color); padding-top: 15px;">
+                <span style="font-size: 0.85rem; color: var(--color-primary); font-weight: 600;">View Profile &rarr;</span>
+                <a href="chat.html?userId=${user.userId}" class="btn btn-outline" style="font-size: 0.8rem; padding: 6px 12px;" onclick="event.stopPropagation();">Message</a>
             </div>
         </div>
     `;
@@ -92,21 +96,15 @@ async function loadRecommendations() {
         const mySkillsRes = await apiFetch('/api/skills/me');
         const mySkills = mySkillsRes.data || [];
 
-        console.log("1. My Skills Data:", mySkills);
-
         if(mySkills.length === 0) {
             renderTabContent();
             return;
         }
 
-        // Split skills based on role
         const learnSkills = mySkills.filter(s => s.roleType === 'LEARN');
         const teachSkills = mySkills.filter(s => s.roleType === 'TEACH');
 
-        console.log("2. My LEARN skills:", learnSkills);
-        console.log("3. My TEACH skills:", teachSkills);
-
-        // Fetch Tutors (Based on my LEARN skills)
+        // Fetch Tutors
         if(learnSkills.length > 0) {
             const promises = learnSkills.map(s => apiFetch(`/api/skills/${s.skillId}/teachers`));
             const results = await Promise.all(promises);
@@ -117,17 +115,12 @@ async function loadRecommendations() {
                 .filter(u => u.userId !== currentUser.id) 
                 .map(u => [u.userId, u])
             ).values());
-            
-            console.log("4. Found Tutors:", tutorsData);
         }
 
-        // Fetch Learners (Based on my TEACH skills)
+        // Fetch Learners
         if(teachSkills.length > 0) {
             const promises = teachSkills.map(s => apiFetch(`/api/skills/${s.skillId}/learners`));
             const results = await Promise.all(promises);
-            
-            console.log("5. Raw API Response for Learners:", results);
-            
             const allLearners = results.flatMap(r => r.data || []);
             
             learnersData = Array.from(new Map(
@@ -135,8 +128,6 @@ async function loadRecommendations() {
                 .filter(u => u.userId !== currentUser.id)
                 .map(u => [u.userId, u])
             ).values());
-            
-            console.log("6. Found Learners (After Filter):", learnersData);
         }
 
         renderTabContent();
@@ -145,7 +136,7 @@ async function loadRecommendations() {
     }
 }
 
-// --- Fetch Recent Activity (Right Sidebar) ---
+// --- Fetch Recent Activity ---
 async function loadActivity() {
     try {
         const res = await apiFetch('/api/notifications');
@@ -168,6 +159,6 @@ async function loadActivity() {
     }
 }
 
-// Initialize
+// Init
 loadRecommendations();
 loadActivity();

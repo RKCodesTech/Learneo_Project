@@ -39,7 +39,7 @@ function renderSidebarAndHeader(activePage = '', pageTitle = 'Dashboard') {
         </aside>
     `;
 
-    // Top Header HTML (Inside Main Content)
+    // Top Header HTML
     const headerHTML = `
         <header class="top-header animate-fade">
             <div class="welcome-text">
@@ -47,12 +47,26 @@ function renderSidebarAndHeader(activePage = '', pageTitle = 'Dashboard') {
                 <p>Welcome back, ${userName}</p>
             </div>
             <div class="header-icons">
-                <a href="notifications.html" class="icon-btn" title="Notifications">
-                    <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                
+                <!-- NEW: Chat Icon -->
+                <a href="chat.html" class="icon-btn" title="Messages" style="${activePage === 'chat' ? 'color: var(--color-primary);' : ''}">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
                 </a>
+
+                <!-- Notifications -->
+                <div style="position: relative; display: flex; align-items: center;">
+                    <a href="notifications.html" class="icon-btn" title="Notifications" style="${activePage === 'notifications' ? 'color: var(--color-primary);' : ''}">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                    </a>
+                    <span id="notifBadge" style="display:none; position: absolute; top: 0px; right: 0px; background: var(--color-accent); color: #fff; font-size: 0.6rem; font-weight: bold; padding: 2px 5px; border-radius: 10px; pointer-events: none;">0</span>
+                </div>
+
+                <!-- Theme Toggle -->
                 <button class="icon-btn" onclick="toggleTheme()" title="Toggle Theme">
                     <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
                 </button>
+
+                <!-- Avatar -->
                 <a href="profile.html" class="avatar" style="width: 40px; height: 40px; font-size: 1rem;">
                     ${userName.charAt(0).toUpperCase()}
                 </a>
@@ -60,9 +74,6 @@ function renderSidebarAndHeader(activePage = '', pageTitle = 'Dashboard') {
         </header>
     `;
 
-    // Inject into body
-    // Note: We expect the HTML body to have <div class="app-layout" id="appLayout"></div> 
-    // and <div class="main-content" id="mainContent"></div>
     const appLayout = document.getElementById('appLayout');
     if(appLayout) {
         appLayout.insertAdjacentHTML('afterbegin', sidebarHTML);
@@ -70,5 +81,21 @@ function renderSidebarAndHeader(activePage = '', pageTitle = 'Dashboard') {
         if(mainContent) {
             mainContent.insertAdjacentHTML('afterbegin', headerHTML);
         }
+    }
+
+    // Fetch Unread Notification Count
+    if(localStorage.getItem('token')) {
+        fetch('/api/notifications/unread-count', {
+            headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.data > 0) {
+                const badge = document.getElementById('notifBadge');
+                badge.textContent = data.data;
+                badge.style.display = 'block';
+            }
+        })
+        .catch(() => {});
     }
 }
