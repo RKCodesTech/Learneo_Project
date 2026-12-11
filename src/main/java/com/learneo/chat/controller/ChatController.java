@@ -13,6 +13,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/chat")
@@ -32,18 +33,37 @@ public class ChatController {
             @Valid @RequestBody ChatMessageRequest request) {
         Long userId = currentUserId(authentication);
         ChatMessageResponse response = chatService.sendMessage(userId, request);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Message sent successfully", response));
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Sent", response));
     }
 
     @GetMapping("/conversation/{otherUserId}")
     public ResponseEntity<ApiResponse<List<ChatMessageResponse>>> getConversation(
             Authentication authentication,
-            @PathVariable Long otherUserId) {
+            @PathVariable("otherUserId") Long otherUserId) { // <-- Yahan explicit naam add kiya
         Long userId = currentUserId(authentication);
         List<ChatMessageResponse> response = chatService.getConversation(userId, otherUserId);
-        return ResponseEntity.ok(ApiResponse.success("Conversation fetched successfully", response));
-    } 
+        return ResponseEntity.ok(ApiResponse.success("Fetched", response));
+    }
+
+    @PutMapping("/{messageId}/edit")
+    public ResponseEntity<ApiResponse<ChatMessageResponse>> editMessage(
+            Authentication authentication,
+            @PathVariable("messageId") Long messageId, // <-- Yahan bhi explicit naam
+            @RequestBody Map<String, String> body) {
+        Long userId = currentUserId(authentication);
+        String newContent = body.get("content");
+        ChatMessageResponse response = chatService.editMessage(userId, messageId, newContent);
+        return ResponseEntity.ok(ApiResponse.success("Edited", response));
+    }
+
+    @DeleteMapping("/{messageId}")
+    public ResponseEntity<ApiResponse<Void>> deleteMessage(
+            Authentication authentication,
+            @PathVariable("messageId") Long messageId) { // <-- Yahan bhi explicit naam
+        Long userId = currentUserId(authentication);
+        chatService.deleteMessage(userId, messageId);
+        return ResponseEntity.ok(ApiResponse.success("Deleted"));
+    }
 
     private Long currentUserId(Authentication authentication) {
         User user = userService.findEntityByEmail(authentication.getName());

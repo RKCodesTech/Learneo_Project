@@ -28,14 +28,23 @@ public class SessionRepository {
         s.setPaymentId(rs.getLong("payment_id"));
         s.setScheduledAt(rs.getTimestamp("scheduled_at") != null ? rs.getTimestamp("scheduled_at").toLocalDateTime() : null);
         s.setStatus(rs.getString("status"));
+        
+        // Map Naye Columns
+        s.setDurationMinutes(rs.getInt("duration_minutes"));
+        s.setCancelledBy(rs.getObject("cancelled_by") != null ? rs.getLong("cancelled_by") : null);
+        s.setCancelReason(rs.getString("cancel_reason"));
+        s.setTutorAttendance(rs.getString("tutor_attendance"));
+        s.setLearnerAttendance(rs.getString("learner_attendance"));
+        s.setCompletedAt(rs.getTimestamp("completed_at") != null ? rs.getTimestamp("completed_at").toLocalDateTime() : null);
+
         s.setCreatedAt(rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null);
         s.setUpdatedAt(rs.getTimestamp("updated_at") != null ? rs.getTimestamp("updated_at").toLocalDateTime() : null);
         return s;
     };
 
     public Long insert(Session session) {
-        String sql = "INSERT INTO sessions (negotiation_id, payment_id, scheduled_at, status, created_at, updated_at) " +
-                "VALUES (?, ?, ?, ?, NOW(), NOW())";
+        String sql = "INSERT INTO sessions (negotiation_id, payment_id, scheduled_at, status, duration_minutes, created_at, updated_at) " +
+                "VALUES (?, ?, ?, ?, ?, NOW(), NOW())";
 
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(connection -> {
@@ -44,6 +53,7 @@ public class SessionRepository {
             ps.setLong(2, session.getPaymentId());
             ps.setTimestamp(3, java.sql.Timestamp.valueOf(session.getScheduledAt()));
             ps.setString(4, session.getStatus());
+            ps.setInt(5, session.getDurationMinutes() != null ? session.getDurationMinutes() : 60);
             return ps;
         }, keyHolder);
 

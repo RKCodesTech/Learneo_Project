@@ -1,19 +1,23 @@
+<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Secure Checkout — Learneo</title>
+    <title>Checkout — Learneo</title>
     <link rel="stylesheet" href="css/global.css">
     <style>
         .checkout-container { max-width: 600px; margin: 40px auto; }
-        .card { padding: 30px; text-align: center; }
-        .upi-box { background: var(--bg-main); padding: 20px; border-radius: 12px; border: 1px dashed var(--border-color); margin: 20px 0; }
-        .upi-id { font-size: 1.5rem; font-weight: bold; color: var(--color-primary); letter-spacing: 1px; }
-        .status-badge { display: inline-block; padding: 5px 15px; border-radius: 20px; font-weight: bold; font-size: 0.9rem; margin-bottom: 20px; }
-        .status-PENDING { background: rgba(217, 149, 86, 0.2); color: var(--color-amber); }
-        .status-PENDING_VERIFICATION { background: rgba(154, 175, 139, 0.2); color: var(--color-sage); }
-        .status-COMPLETED { background: rgba(129, 199, 132, 0.2); color: #81C784; }
-        .status-REJECTED { background: rgba(229, 115, 115, 0.2); color: var(--color-danger); }
+        .card { padding: 35px; text-align: center; background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border-color); }
+        .upi-box { background: var(--bg-main); padding: 20px; border-radius: 12px; border: 1px dashed var(--color-primary); margin: 20px 0; }
+        .upi-id { font-size: 1.6rem; font-weight: bold; color: var(--color-primary); letter-spacing: 1px; }
+        .status-badge { display: inline-block; padding: 6px 15px; border-radius: 20px; font-weight: bold; font-size: 0.85rem; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 0.5px;}
+        .status-PENDING { background: rgba(217, 149, 86, 0.15); color: var(--color-amber); }
+        .status-PENDING_VERIFICATION { background: rgba(154, 175, 139, 0.15); color: var(--color-sage); }
+        .status-COMPLETED { background: rgba(129, 199, 132, 0.15); color: var(--color-success); }
+        .status-REJECTED { background: rgba(229, 115, 115, 0.15); color: var(--color-danger); }
+        
+        .timer-icon { font-size: 3rem; color: var(--color-amber); margin-bottom: 15px; }
+        .success-icon { font-size: 3rem; color: var(--color-success); margin-bottom: 15px; }
     </style>
 </head>
 <body>
@@ -24,45 +28,56 @@
                 <div class="card" id="loadingState">Loading payment details...</div>
 
                 <div class="card" id="checkoutContent" style="display: none;">
-                    <h2 style="font-family: 'Playfair Display', serif;">Complete Your Payment</h2>
-                    <p style="color: var(--text-secondary); margin-bottom: 20px;">Amount to pay: <strong id="amountDisplay" style="font-size: 1.3rem; color: var(--color-primary);"></strong></p>
+                    <h2 style="font-family: 'Playfair Display', serif; font-size: 1.8rem;">Secure Checkout</h2>
+                    <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: 1.1rem;">
+                        Amount: <strong id="amountDisplay" style="color: var(--color-primary); font-size: 1.3rem;"></strong>
+                    </p>
 
                     <div id="paymentStatusDisplay"></div>
 
                     <!-- Step 1: Show Tutor's UPI (Only when PENDING or REJECTED) -->
                     <div id="upiSection" style="display: none;">
-                        <p style="font-size: 0.9rem;">Transfer the amount to the Tutor's UPI ID below using any UPI App (GPay, PhonePe, Paytm):</p>
+                        <p style="font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 15px;">
+                            Please transfer the amount using any UPI App (GPay, PhonePe, Paytm) to the Tutor's UPI ID:
+                        </p>
+                        
                         <div class="upi-box">
-                            <div class="upi-id" id="tutorUpi"></div>
-                            <p style="margin: 5px 0 0 0; font-size: 0.85rem;" id="tutorName"></p>
+                            <div class="upi-id" id="tutorUpi">Loading UPI...</div>
+                            <p style="margin: 8px 0 0 0; font-size: 0.9rem; font-weight: 600;" id="tutorName"></p>
                         </div>
                         
-                        <div style="margin-top: 20px; text-align: left;">
+                        <div style="margin-top: 25px; text-align: left;">
                             <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Enter 12-digit UTR / Transaction ID</label>
                             <input type="text" id="utrInput" class="form-control" placeholder="e.g. 123456789012" style="margin-top: 8px; margin-bottom: 15px;">
-                            <button onclick="submitUtr()" class="btn btn-primary" style="width: 100%;">Submit UTR for Verification</button>
+                            <button onclick="submitUtr()" class="btn btn-primary" id="submitUtrBtn" style="width: 100%;">Submit UTR for Verification</button>
                         </div>
                     </div>
 
                     <!-- Step 2: Waiting for Tutor to Verify -->
                     <div id="waitingSection" style="display: none;">
-                        <svg width="50" height="50" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--color-amber); margin-bottom: 15px;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <div class="timer-icon">⏳</div>
                         <h3 style="color: var(--text-primary);">Verification Pending</h3>
-                        <p style="font-size: 0.9rem;">Your UTR (<strong id="submittedUtr"></strong>) has been submitted. The Tutor is verifying the payment in their bank account.</p>
+                        <p style="font-size: 0.95rem; color: var(--text-secondary); margin-top: 10px;">
+                            Your UTR (<strong id="submittedUtr"></strong>) has been submitted. The Tutor is verifying the payment in their bank account. This may take a few minutes.
+                        </p>
+                        <button onclick="loadPayment()" class="btn btn-outline" style="margin-top: 20px;">Check Status Again</button>
                     </div>
 
                     <!-- Step 3: Payment Completed -->
                     <div id="completedSection" style="display: none;">
-                        <svg width="50" height="50" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--color-success); margin-bottom: 15px;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                        <h3 style="color: var(--text-primary);">Payment Verified!</h3>
-                        <p style="font-size: 0.9rem;">Your payment has been successfully verified by the Tutor. You can now proceed to the session.</p>
-                        <a href="sessions.html" class="btn btn-primary" style="margin-top: 15px;">Go to Sessions</a>
+                        <div class="success-icon">✅</div>
+                        <h3 style="color: var(--color-success);">Payment Verified!</h3>
+                        <p style="font-size: 0.95rem; color: var(--text-secondary); margin-top: 10px;">
+                            Your payment has been successfully verified by the Tutor. You can now proceed to the session.
+                        </p>
+                        <a href="sessions.html" class="btn btn-primary" style="margin-top: 20px;">Go to Sessions</a>
                     </div>
 
                     <!-- Rejection Reason -->
-                    <div id="rejectedSection" style="display: none; margin-top: 15px;">
-                        <p style="color: var(--color-danger); font-size: 0.9rem;"><strong>Rejected:</strong> <span id="rejectionReason"></span></p>
-                        <p style="font-size: 0.85rem; color: var(--text-muted);">Please check the UTR and submit again.</p>
+                    <div id="rejectedSection" style="display: none; margin-top: 15px; padding: 15px; background: rgba(229, 115, 115, 0.1); border-radius: 8px; border: 1px solid var(--color-danger);">
+                        <p style="color: var(--color-danger); font-size: 0.9rem; margin: 0 0 5px 0;"><strong>Payment Rejected:</strong></p>
+                        <p style="font-size: 0.85rem; color: var(--text-primary); margin: 0;" id="rejectionReason"></p>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">Please check the UTR and submit again.</p>
                     </div>
                 </div>
 
@@ -98,7 +113,7 @@
                 renderUI();
 
             } catch (e) {
-                document.getElementById('loadingState').textContent = "Error: " + e.message;
+                document.getElementById('loadingState').innerHTML = `<span style="color: var(--color-danger);">Error: ${e.message}</span>`;
             }
         }
 
@@ -135,29 +150,17 @@
         }
 
         async function fetchTutorUpi() {
-            // We need the tutor's ID to fetch UPI. Assuming the payment response has teacherId or we fetch it from negotiation
-            // Wait, our PaymentResponse currently has teacherName, but not teacherId. Let's fetch via negotiation if needed.
-            // For now, let's assume we can fetch it. If not, we will need to add teacherId to PaymentResponse.
-            // Since we don't have a direct endpoint to get tutorId from payment easily without modifying backend, 
-            // we will use a trick: fetch the negotiation, then the learning request, to get the tutorId.
+            if(!currentPayment.teacherId) {
+                document.getElementById('tutorUpi').textContent = "UPI ID not available.";
+                return;
+            }
             try {
-                // We will just hardcode a placeholder or fetch from a new endpoint if needed.
-                // Better: Update backend PaymentResponse to include teacherId. 
-                // Since we can't change backend right now, let's assume PaymentResponse has teacherId. 
-                // Wait, I didn't add teacherId to PaymentResponse. Let me add it in the next step if needed.
-                // For now, let's just show a message.
-                document.getElementById('tutorUpi').textContent = "Loading UPI...";
-                // I will add teacherId to PaymentResponse in the backend later.
-                // Assuming teacherId is available as currentPayment.teacherId
-                if(currentPayment.teacherId) {
-                    const res = await apiFetch(`/api/payments/tutor/${currentPayment.teacherId}/details`);
-                    document.getElementById('tutorUpi').textContent = res.data.upiId;
-                    document.getElementById('tutorName').textContent = res.data.accountHolderName;
-                } else {
-                    document.getElementById('tutorUpi').textContent = "UPI ID not available.";
-                }
+                const res = await apiFetch(`/api/payments/tutor/${currentPayment.teacherId}/details`);
+                document.getElementById('tutorUpi').textContent = res.data.upiId;
+                document.getElementById('tutorName').textContent = res.data.accountHolderName;
             } catch(e) {
                 document.getElementById('tutorUpi').textContent = "Tutor has not set up UPI.";
+                document.getElementById('tutorName').textContent = "";
             }
         }
 
@@ -168,12 +171,18 @@
                 return;
             }
 
+            const btn = document.getElementById('submitUtrBtn');
+            btn.textContent = 'Submitting...';
+            btn.disabled = true;
+
             try {
                 const res = await apiFetch(`/api/payments/${currentPayment.id}/submit-utr`, 'POST', { utr: utr });
                 currentPayment = res.data;
                 renderUI();
             } catch (e) {
                 alert("Error: " + e.message);
+                btn.textContent = 'Submit UTR for Verification';
+                btn.disabled = false;
             }
         }
 

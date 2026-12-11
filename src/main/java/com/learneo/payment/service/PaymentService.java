@@ -23,6 +23,8 @@ import com.learneo.user.service.UserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -226,6 +228,26 @@ public class PaymentService {
         return response;
     }
 
+    @Transactional
+    public PaymentDetailResponse updateTutorPaymentDetails(Long currentUserId, String upiId, String accountHolderName) {
+        TutorPaymentDetail detail = new TutorPaymentDetail();
+        detail.setUserId(currentUserId);
+        detail.setUpiId(upiId);
+        detail.setAccountHolderName(accountHolderName);
+
+        tutorPaymentDetailRepository.saveOrUpdate(detail);
+
+        User tutor = userService.findEntityById(currentUserId);
+        
+        PaymentDetailResponse response = new PaymentDetailResponse();
+        response.setUserId(tutor.getId());
+        response.setName(tutor.getName());
+        response.setUpiId(detail.getUpiId());
+        response.setAccountHolderName(detail.getAccountHolderName());
+        
+        return response;
+    }
+
     public PaymentResponse getPaymentById(Long currentUserId, Long paymentId) {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
@@ -246,6 +268,23 @@ public class PaymentService {
 
         validateParticipant(lr, currentUserId);
         return toResponse(payment, lr);
+    }
+
+    // NAYA METHOD: Tutor ke pending payments nikalna
+    public List<PaymentResponse> getPendingVerificationsForTutor(Long teacherId) {
+        List<Payment> payments = paymentRepository.findPendingVerificationsByTeacherId(teacherId);
+        List<PaymentResponse> responses = new ArrayList<>();
+        
+        for (Payment p : payments) {
+            Negotiation negotiation = negotiationRepository.findById(p.getNegotiationId()).orElse(null);
+            if (negotiation != null) {
+                LearningRequest lr = learningRequestRepository.findById(negotiation.getLearningRequestId()).orElse(null);
+                if (lr != null) {
+                    responses.add(toResponse(p, lr));
+                }
+            }
+        }
+        return responses;
     }
 
     private void validateParticipant(LearningRequest lr, Long currentUserId) {
@@ -278,6 +317,7 @@ public class PaymentService {
         res.setPayerName(payer.getName());
         res.setTeacherName(teacher.getName());
         res.setSkillName(skill.getName());
+        res.setTeacherId(lr.getTeacherId());
 
         return res;
     }

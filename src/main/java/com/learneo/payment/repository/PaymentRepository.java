@@ -9,7 +9,6 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
-import java.sql.Types;
 import java.util.List;
 import java.util.Optional;
 
@@ -84,5 +83,15 @@ public class PaymentRepository {
     public boolean rejectPayment(Long id, String reason) {
         String sql = "UPDATE payments SET status = 'REJECTED', rejection_reason = ?, updated_at = NOW() WHERE id = ? AND status = 'PENDING_VERIFICATION'";
         return jdbcTemplate.update(sql, reason, id) > 0;
+    }
+
+    // NAYA METHOD: Tutor ke pending payments
+    public List<Payment> findPendingVerificationsByTeacherId(Long teacherId) {
+        String sql = "SELECT p.* FROM payments p " +
+                     "JOIN negotiations n ON p.negotiation_id = n.id " +
+                     "JOIN learning_requests lr ON n.learning_request_id = lr.id " +
+                     "WHERE lr.teacher_id = ? AND p.status = 'PENDING_VERIFICATION' " +
+                     "ORDER BY p.updated_at DESC";
+        return jdbcTemplate.query(sql, ROW_MAPPER, teacherId);
     }
 }

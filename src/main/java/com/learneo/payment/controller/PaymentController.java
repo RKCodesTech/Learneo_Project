@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -72,6 +73,26 @@ public class PaymentController {
     public ResponseEntity<ApiResponse<PaymentDetailResponse>> getTutorPaymentDetails(@PathVariable Long tutorId) {
         PaymentDetailResponse response = paymentService.getTutorPaymentDetails(tutorId);
         return ResponseEntity.ok(ApiResponse.success("Tutor payment details fetched", response));
+    }
+
+    @PutMapping("/tutor/details")
+    public ResponseEntity<ApiResponse<PaymentDetailResponse>> updateTutorPaymentDetails(
+            Authentication authentication,
+            @RequestBody Map<String, String> body) {
+        Long userId = currentUserId(authentication);
+        String upiId = body.get("upiId");
+        String accountHolderName = body.get("accountHolderName");
+        
+        PaymentDetailResponse response = paymentService.updateTutorPaymentDetails(userId, upiId, accountHolderName);
+        return ResponseEntity.ok(ApiResponse.success("Payment details updated successfully", response));
+    }
+
+    // NAYA ENDPOINT: Tutor ke pending verifications fetch karne ke liye
+    @GetMapping("/tutor/pending")
+    public ResponseEntity<ApiResponse<List<PaymentResponse>>> getPendingVerifications(Authentication authentication) {
+        Long userId = currentUserId(authentication);
+        List<PaymentResponse> response = paymentService.getPendingVerificationsForTutor(userId);
+        return ResponseEntity.ok(ApiResponse.success("Pending verifications fetched", response));
     }
 
     @GetMapping("/{id}")
