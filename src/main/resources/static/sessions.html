@@ -2,65 +2,243 @@
 <html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sessions — Learneo</title>
     <link rel="stylesheet" href="css/global.css">
+    <style>
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.65);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+        .modal-backdrop.active {
+            display: flex;
+        }
+        .modal-box {
+            width: 100%;
+            max-width: 460px;
+            background: var(--bg-card, #18181b);
+            border: 1px solid var(--border-color, #2e2e36);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .form-group {
+            margin-top: 12px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+        }
+        .form-control {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color, #3f3f46);
+            background: var(--bg-input, #111115);
+            color: inherit;
+            font-family: inherit;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
+    </style>
 </head>
 <body>
-	<script src="js/theme.js"></script>
-	<script src="js/api.js"></script>
-	<script src="js/header.js"></script>
-	<script>
-	    renderHeader('skills'); // 'requests', 'profile', etc. ke liye change karein
-	</script>
+    <script src="js/theme.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/header.js"></script>
+    <script>
+        if (typeof renderSidebarAndHeader === 'function') {
+            renderSidebarAndHeader('sessions', 'My Sessions');
+        } else if (typeof renderHeader === 'function') {
+            renderHeader('sessions');
+        }
+    </script>
 
     <div class="container animate-in">
-        <h1 class="mt-4">My Sessions</h1>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;" class="mt-4">
+            <h1 style="margin:0;">My Sessions</h1>
+            <a href="reviews.html" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.85rem; text-decoration:none;">
+                View Received Reviews
+            </a>
+        </div>
+
+        <div id="alertBox" class="mt-3"></div>
         <div id="sessionList" class="mt-3">
             <p>Loading...</p>
         </div>
     </div>
 
-    <script src="js/theme.js"></script>
-    <script src="js/api.js"></script>
+    <!-- Review Modal -->
+    <div id="reviewModal" class="modal-backdrop" aria-hidden="true">
+        <div class="modal-box">
+            <h2 style="margin-top:0;">Leave a Review</h2>
+            <p id="reviewSessionInfo" style="color: var(--text-secondary); font-size: 0.9rem;"></p>
+
+            <form id="reviewForm" onsubmit="submitReview(event)">
+                <input type="hidden" id="reviewSessionId">
+
+                <div class="form-group">
+                    <label for="reviewRating">Rating (1 to 5)</label>
+                    <select id="reviewRating" class="form-control" required>
+                        <option value="5">★★★★★ (5 - Excellent)</option>
+                        <option value="4">★★★★☆ (4 - Very Good)</option>
+                        <option value="3">★★★☆☆ (3 - Good)</option>
+                        <option value="2">★★☆☆☆ (2 - Fair)</option>
+                        <option value="1">★☆☆☆☆ (1 - Poor)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="reviewComment">Comment</label>
+                    <textarea id="reviewComment" class="form-control" rows="3" maxlength="500"
+                              placeholder="Share your experience about this session..."></textarea>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeReviewModal()"
+                            style="padding: 6px 12px; font-size: 0.85rem;">Cancel</button>
+                    <button type="submit" id="reviewSubmitBtn" class="btn btn-primary"
+                            style="padding: 6px 14px; font-size: 0.85rem;">Submit Review</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
-        if(!localStorage.getItem('token')) window.location.href = 'login.html';
-        document.getElementById('theme-icon').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️';
+        if (!localStorage.getItem('token')) window.location.href = 'login.html';
+
+        const themeIcon = document.getElementById('theme-icon');
+        if (themeIcon) {
+            themeIcon.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️';
+        }
+
+        function escapeHtml(value) {
+            const div = document.createElement('div');
+            div.textContent = value == null ? '' : String(value);
+            return div.innerHTML;
+        }
+
+        function formatSchedule(scheduledAt) {
+            if (!scheduledAt) return 'Not scheduled';
+            const parsed = new Date(scheduledAt);
+            return Number.isNaN(parsed.getTime()) ? String(scheduledAt) : parsed.toLocaleString();
+        }
 
         async function loadSessions() {
+            const container = document.getElementById('sessionList');
             try {
-                const res = await apiFetch('/api/sessions');
-                const sessions = res.data;
-                const container = document.getElementById('sessionList');
+                const res = await apiFetch('/api/sessions/my');
+                const sessions = Array.isArray(res?.data) ? res.data : [];
 
-                if(!sessions || sessions.length === 0) {
+                if (!sessions.length) {
                     container.innerHTML = '<p>No sessions booked yet.</p>';
                     return;
                 }
 
-                container.innerHTML = sessions.map(s => `
-                    <div class="card mb-2" style="display:flex; justify-content:space-between; align-items:center;">
-                        <div>
-                            <h3>${s.skillName}</h3>
-                            <p>With: ${s.teacherName} • ${new Date(s.scheduledAt).toLocaleString()}</p>
-                            <p>Status: <strong>${s.status}</strong></p>
+                container.innerHTML = sessions.map(s => {
+                    const isScheduled = s.status === 'SCHEDULED';
+                    const isCompleted = s.status === 'COMPLETED';
+                    const safeSkill = escapeHtml(s.skillName || 'Session');
+                    const safeTeacher = escapeHtml(s.teacherName || '-');
+                    const safeSchedule = escapeHtml(formatSchedule(s.scheduledAt));
+                    const safeStatus = escapeHtml(s.status || 'UNKNOWN');
+
+                    return `
+                        <div class="card mb-2" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+                            <div>
+                                <h3>${safeSkill}</h3>
+                                <p>With: ${safeTeacher} • ${safeSchedule}</p>
+                                <p>Status: <strong>${safeStatus}</strong></p>
+                            </div>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                ${isScheduled ? `
+                                    <button type="button" onclick="completeSession(${Number(s.id)})"
+                                            class="btn btn-primary" style="padding: 5px 10px; font-size:0.8rem;">
+                                        Mark Complete
+                                    </button>
+                                ` : ''}
+                                ${isCompleted ? `
+                                    <button type="button"
+                                            onclick="openReviewModal(${Number(s.id)}, '${escapeHtml(s.skillName || 'Session')}', '${escapeHtml(s.teacherName || '')}')"
+                                            class="btn btn-primary" style="padding: 5px 10px; font-size:0.8rem;">
+                                        ★ Leave Review
+                                    </button>
+                                ` : ''}
+                            </div>
                         </div>
-                        <div>
-                            ${s.status === 'SCHEDULED' ? `
-                                <button onclick="completeSession(${s.id})" class="btn btn-primary" style="padding: 5px 10px; font-size:0.8rem;">Mark Complete</button>
-                            ` : ''}
-                        </div>
-                    </div>
-                `).join('');
-            } catch(e) { alert(e.message); }
+                    `;
+                }).join('');
+            } catch (e) {
+                container.innerHTML = `<p style="color: var(--text-secondary);">Could not load sessions: ${escapeHtml(e.message)}</p>`;
+            }
         }
 
         async function completeSession(id) {
-            if(!confirm('Mark this session as completed?')) return;
+            if (!confirm('Mark this session as completed?')) return;
             try {
                 await apiFetch(`/api/sessions/${id}/complete`, 'PUT');
-                loadSessions();
-            } catch(e) { alert(e.message); }
+                showAlert('alertBox', 'Session marked as completed.', 'success');
+                await loadSessions();
+            } catch (e) {
+                showAlert('alertBox', e.message || 'Could not complete session', 'danger');
+            }
         }
+
+        function openReviewModal(sessionId, skillName, teacherName) {
+            document.getElementById('reviewSessionId').value = sessionId;
+            document.getElementById('reviewRating').value = '5';
+            document.getElementById('reviewComment').value = '';
+            document.getElementById('reviewSessionInfo').textContent =
+                `Session: ${skillName}${teacherName ? ` (with ${teacherName})` : ''}`;
+
+            const modal = document.getElementById('reviewModal');
+            modal.classList.add('active');
+            modal.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeReviewModal() {
+            const modal = document.getElementById('reviewModal');
+            modal.classList.remove('active');
+            modal.setAttribute('aria-hidden', 'true');
+        }
+
+        async function submitReview(event) {
+            event.preventDefault();
+            const submitBtn = document.getElementById('reviewSubmitBtn');
+            const sessionId = Number(document.getElementById('reviewSessionId').value);
+            const rating = Number(document.getElementById('reviewRating').value);
+            const comment = document.getElementById('reviewComment').value.trim();
+
+            submitBtn.disabled = true;
+            try {
+                await apiFetch('/api/reviews', 'POST', {
+                    sessionId,
+                    rating,
+                    comment
+                });
+                closeReviewModal();
+                showAlert('alertBox', 'Review submitted successfully!', 'success');
+                await loadSessions();
+            } catch (e) {
+                showAlert('alertBox', e.message || 'Could not submit review', 'danger');
+            } finally {
+                submitBtn.disabled = false;
+            }
+        }
+
+        document.getElementById('reviewModal').addEventListener('click', function (e) {
+            if (e.target === this) closeReviewModal();
+        });
 
         loadSessions();
     </script>

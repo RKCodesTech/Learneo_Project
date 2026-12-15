@@ -30,45 +30,44 @@ public class SessionController {
     public ResponseEntity<ApiResponse<SessionResponse>> createSession(
             Authentication authentication,
             @Valid @RequestBody SessionCreateRequest request) {
-        Long userId = currentUserId(authentication);
-        SessionResponse response = sessionService.createSession(userId, request);
+        Long currentUserId = currentUserId(authentication);
+        SessionResponse response = sessionService.createSession(currentUserId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Session created successfully", response));
+                .body(ApiResponse.success("Session scheduled successfully", response));
+    }
+
+    @GetMapping("/my")
+    public ResponseEntity<ApiResponse<List<SessionResponse>>> getMySessions(Authentication authentication) {
+        Long currentUserId = currentUserId(authentication);
+        List<SessionResponse> sessions = sessionService.getMySessions(currentUserId);
+        return ResponseEntity.ok(ApiResponse.success("Sessions fetched successfully", sessions));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<SessionResponse>> getSessionById(
             Authentication authentication,
-            @PathVariable Long id) {
-        Long userId = currentUserId(authentication);
-        SessionResponse response = sessionService.getSessionById(userId, id);
+            @PathVariable("id") Long id) {
+        Long currentUserId = currentUserId(authentication);
+        SessionResponse response = sessionService.getSessionById(currentUserId, id);
         return ResponseEntity.ok(ApiResponse.success("Session fetched successfully", response));
-    }
-
-    @GetMapping
-    public ResponseEntity<ApiResponse<List<SessionResponse>>> getMySessions(
-            Authentication authentication) {
-        Long userId = currentUserId(authentication);
-        List<SessionResponse> response = sessionService.getMySessions(userId);
-        return ResponseEntity.ok(ApiResponse.success("Sessions fetched successfully", response));
     }
 
     @PutMapping("/{id}/complete")
     public ResponseEntity<ApiResponse<SessionResponse>> completeSession(
             Authentication authentication,
-            @PathVariable Long id) {
-        Long userId = currentUserId(authentication);
-        SessionResponse response = sessionService.completeSession(userId, id);
-        return ResponseEntity.ok(ApiResponse.success("Session completed successfully", response));
+            @PathVariable("id") Long id) {
+        Long currentUserId = currentUserId(authentication);
+        SessionResponse response = sessionService.completeSession(currentUserId, id);
+        return ResponseEntity.ok(ApiResponse.success("Session marked as COMPLETED", response));
     }
 
     @PutMapping("/{id}/cancel")
     public ResponseEntity<ApiResponse<SessionResponse>> cancelSession(
             Authentication authentication,
-            @PathVariable Long id) {
-        Long userId = currentUserId(authentication);
-        SessionResponse response = sessionService.cancelSession(userId, id);
-        return ResponseEntity.ok(ApiResponse.success("Session cancelled successfully", response));
+            @PathVariable("id") Long id) {
+        Long currentUserId = currentUserId(authentication);
+        SessionResponse response = sessionService.cancelSession(currentUserId, id);
+        return ResponseEntity.ok(ApiResponse.success("Session marked as CANCELLED", response));
     }
 
     private Long currentUserId(Authentication authentication) {

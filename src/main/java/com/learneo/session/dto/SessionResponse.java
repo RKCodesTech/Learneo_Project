@@ -1,5 +1,6 @@
 package com.learneo.session.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public class SessionResponse {
@@ -18,6 +19,7 @@ public class SessionResponse {
     private Long teacherId;
     private String teacherName;
     private String skillName;
+    private BigDecimal agreedPrice;
 
     public SessionResponse() {
     }
@@ -116,5 +118,13 @@ public class SessionResponse {
 
     public void setSkillName(String skillName) {
         this.skillName = skillName;
+    }
+
+    public BigDecimal getAgreedPrice() {
+        return agreedPrice;
+    }
+
+    public void setAgreedPrice(BigDecimal agreedPrice) {
+        this.agreedPrice = agreedPrice;
     }
 }
