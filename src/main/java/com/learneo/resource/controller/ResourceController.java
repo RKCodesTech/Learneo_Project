@@ -38,7 +38,7 @@ public class ResourceController {
 
     @GetMapping("/skill/{skillId}")
     public ResponseEntity<ApiResponse<List<ResourceResponse>>> getResourcesForSkill(
-            @PathVariable Long skillId) {
+            @PathVariable("skillId") Long skillId) {
         List<ResourceResponse> response = resourceService.getResourcesForSkill(skillId);
         return ResponseEntity.ok(ApiResponse.success("Resources fetched successfully", response));
     }
@@ -46,7 +46,7 @@ public class ResourceController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteResource(
             Authentication authentication,
-            @PathVariable Long id) {
+            @PathVariable("id") Long id) {
         Long userId = currentUserId(authentication);
         resourceService.deleteResource(userId, id);
         return ResponseEntity.ok(ApiResponse.success("Resource deleted successfully"));
