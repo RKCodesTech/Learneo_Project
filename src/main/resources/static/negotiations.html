@@ -2,191 +2,650 @@
 <html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Negotiations — Learneo</title>
     <link rel="stylesheet" href="css/global.css">
     <style>
-        .neg-layout { display: grid; grid-template-columns: 1fr; gap: 30px; margin-top: 30px; }
+        .neg-layout { display: grid; grid-template-columns: 1fr; gap: 24px; margin-top: 20px; }
         .offer-list { max-height: 400px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; background: var(--bg-main); }
         .offer { padding: 15px; border-radius: 8px; margin-bottom: 15px; background: var(--bg-card); border: 1px solid var(--border-color); }
-        .offer.me { border-left: 4px solid var(--color-sage); }
-        .offer.them { border-left: 4px solid var(--color-amber); }
+        .offer.me { border-left: 4px solid var(--color-sage, #9aaf8b); }
+        .offer.them { border-left: 4px solid var(--color-amber, #e0a954); }
         .offer-header { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 5px; }
         .offer-price { font-size: 1.2rem; font-weight: bold; color: var(--text-primary); }
-        
-        .accept-bar { display: flex; justify-content: space-between; align-items: center; padding: 20px; background: rgba(154, 175, 139, 0.1); border-radius: 8px; margin-top: 20px; }
+
+        .accept-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 20px; background: rgba(154, 175, 139, 0.1); border-radius: 8px; margin-top: 20px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+        .form-control { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-main); color: var(--text-primary); font-family: inherit; }
+        .payment-box { margin-top: 14px; padding: 14px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-main); font-size: 0.9rem; }
+        .payment-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .tutor-pay-card { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; padding: 16px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-main); margin-top: 12px; }
+        .qr-preview { width: 140px; height: 140px; object-fit: contain; border-radius: 8px; border: 1px solid var(--border-color); background: #fff; padding: 6px; }
+        .upi-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+
+        .confirm-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1200;
+            padding: 16px;
+        }
+        .confirm-backdrop.active {
+            display: flex;
+        }
+        .confirm-box {
+            width: 100%;
+            max-width: 420px;
+            background: var(--bg-card, #18181b);
+            border: 1px solid var(--border-color, #2e2e36);
+            border-radius: 12px;
+            padding: 22px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+        }
+        .confirm-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 640px) {
+            .payment-grid { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
-	<script src="js/theme.js"></script>
-	<script src="js/api.js"></script>
-	<script src="js/header.js"></script>
-	<script>
-	    renderHeader('skills'); // 'requests', 'profile', etc. ke liye change karein
-	</script>
+    <div class="app-layout" id="appLayout">
+        <main class="main-content" id="mainContent">
+            <div id="alert-box"></div>
 
-    <div class="container animate-in">
-        <h1 class="mt-4">Negotiation Details</h1>
-        <div id="alert-box"></div>
+            <div class="neg-layout">
+                <div class="card" id="negDetails">
+                    <p>Loading details...</p>
+                </div>
 
-        <!-- Active Negotiation Card -->
-        <div class="card mt-3" id="negDetails">
-            <p>Loading details...</p>
-        </div>
+                <div class="card" id="paymentPanel" style="display: none;">
+                    <h3>Tutor Payment Details &amp; UTR Submission</h3>
+                    <p id="paymentHint" style="font-size: 0.88rem; color: var(--text-secondary); margin-top: 4px;">
+                        Pay using the tutor's UPI ID or QR scanner below, then enter the UTR reference number for verification.
+                    </p>
 
-        <!-- Offers List -->
-        <div class="card mt-3">
-            <h3>Offer History</h3>
-            <div class="offer-list mt-3" id="offersList">
-                <p>Loading offers...</p>
+                    <div id="tutorPaymentDetailsBox" class="tutor-pay-card">
+                        <p style="margin: 0;">Loading tutor payment details...</p>
+                    </div>
+
+                    <div id="learnerPaymentActions" class="mt-3">
+                        <div class="payment-grid">
+                            <div class="form-group">
+                                <label for="paymentMethod">Payment Method</label>
+                                <select id="paymentMethod" class="form-control">
+                                    <option value="UPI">UPI</option>
+                                    <option value="BANK_TRANSFER">Bank Transfer</option>
+                                    <option value="CARD">Card</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="utrInput">UTR Reference Number</label>
+                                <input type="text" id="utrInput" class="form-control" placeholder="e.g., 434512345678">
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button type="button" id="btnInitiatePay" onclick="handleInitiatePayment()" class="btn btn-primary">
+                                Initiate Payment
+                            </button>
+                            <button type="button" id="btnSubmitUtr" onclick="handleSubmitUtr()" class="btn btn-outline">
+                                Submit UTR
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Offer History</h3>
+                    <div class="offer-list mt-3" id="offersList">
+                        <p>Loading offers...</p>
+                    </div>
+                </div>
+
+                <div class="card" id="offerFormContainer" style="display: none;">
+                    <h3>Send a Counter-Offer</h3>
+                    <form id="offerForm" class="mt-3">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                            <div class="form-group">
+                                <label for="offeredPrice">Price (₹)</label>
+                                <input type="number" id="offeredPrice" class="form-control" required min="0" step="10">
+                            </div>
+                            <div class="form-group">
+                                <label for="proposedSchedule">Proposed Date &amp; Time</label>
+                                <input type="datetime-local" id="proposedSchedule" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="offerMessage">Message (optional)</label>
+                            <input type="text" id="offerMessage" class="form-control" placeholder="Add a note about schedule or terms...">
+                        </div>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button type="submit" class="btn btn-primary">Send Offer</button>
+                            <button type="button" onclick="cancelNegotiation()" class="btn btn-outline">Cancel Negotiation</button>
+                        </div>
+                    </form>
+                </div>
             </div>
-        </div>
+        </main>
+    </div>
 
-        <!-- New Offer Form (if IN_PROGRESS) -->
-        <div class="card mt-3" id="offerFormContainer" style="display: none;">
-            <h3>Send a Counter-Offer</h3>
-            <form id="offerForm" class="mt-3">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-                    <div class="form-group">
-                        <label>Price (₹)</label>
-                        <input type="number" id="offeredPrice" class="form-control" required step="10">
-                    </div>
-                    <div class="form-group">
-                        <label>Proposed Date & Time</label>
-                        <input type="datetime-local" id="proposedSchedule" class="form-control" required>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Message (optional)</label>
-                    <input type="text" id="offerMessage" class="form-control">
-                </div>
-                <button type="submit" class="btn btn-primary">Send Offer</button>
-            </form>
+    <!-- Custom UI Confirm Modal -->
+    <div id="uiConfirmModal" class="confirm-backdrop" aria-hidden="true">
+        <div class="confirm-box">
+            <h3 id="uiConfirmTitle" style="margin: 0 0 8px 0;">Confirm Action</h3>
+            <p id="uiConfirmMessage" style="margin: 0; color: var(--text-secondary); font-size: 0.92rem; line-height: 1.5;"></p>
+            <div class="confirm-actions">
+                <button type="button" id="uiConfirmCancel" class="btn btn-outline" style="padding: 7px 14px; font-size: 0.85rem;">Cancel</button>
+                <button type="button" id="uiConfirmOk" class="btn btn-primary" style="padding: 7px 14px; font-size: 0.85rem;">Confirm</button>
+            </div>
         </div>
     </div>
 
     <script src="js/theme.js"></script>
     <script src="js/api.js"></script>
+    <script src="js/header.js"></script>
     <script>
-        if(!localStorage.getItem('token')) window.location.href = 'login.html';
-        document.getElementById('theme-icon').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️';
+        if (!localStorage.getItem('token')) window.location.href = 'login.html';
+        renderSidebarAndHeader('requests', 'Negotiation Details');
 
-        // Extract negotiationId from URL query params (e.g., negotiations.html?id=5)
         const urlParams = new URLSearchParams(window.location.search);
         const negId = urlParams.get('id');
+        const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+
+        let latestOfferSenderId = null;
+        let currentNegotiationStatus = null;
+        let currentNegotiationData = null;
+        let currentPaymentData = null;
+        let currentTutorPaymentDetails = null;
+        let confirmResolver = null;
+
+        function notifyUser(message, type = 'danger') {
+            if (typeof showAlert === 'function') {
+                showAlert('alert-box', message, type);
+                document.getElementById('alert-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        function openConfirmModal(message, title = 'Confirm Action', confirmLabel = 'Confirm') {
+            return new Promise((resolve) => {
+                confirmResolver = resolve;
+                const modal = document.getElementById('uiConfirmModal');
+                document.getElementById('uiConfirmTitle').textContent = title;
+                document.getElementById('uiConfirmMessage').textContent = message;
+                document.getElementById('uiConfirmOk').textContent = confirmLabel;
+                modal.classList.add('active');
+                modal.setAttribute('aria-hidden', 'false');
+            });
+        }
+
+        function closeConfirmModal(result) {
+            const modal = document.getElementById('uiConfirmModal');
+            modal.classList.remove('active');
+            modal.setAttribute('aria-hidden', 'true');
+            if (confirmResolver) {
+                const fn = confirmResolver;
+                confirmResolver = null;
+                fn(result);
+            }
+        }
+
+        document.getElementById('uiConfirmCancel').addEventListener('click', () => closeConfirmModal(false));
+        document.getElementById('uiConfirmOk').addEventListener('click', () => closeConfirmModal(true));
+        document.getElementById('uiConfirmModal').addEventListener('click', function (e) {
+            if (e.target === this) closeConfirmModal(false);
+        });
 
         if (!negId) {
             document.getElementById('negDetails').innerHTML = '<p>No negotiation ID provided. Go back to requests and click a negotiation.</p>';
+            document.getElementById('offersList').innerHTML = '<p>No offers to display.</p>';
         } else {
             loadNegotiation();
         }
 
-        let currentUser = JSON.parse(localStorage.getItem('user') || '{}');
-        let latestOfferSenderId = null;
+        function getCurrentUserId() {
+            const raw = currentUser?.id ?? currentUser?.userId;
+            const parsed = Number(raw);
+            return Number.isNaN(parsed) ? null : parsed;
+        }
+
+        function hasTutorPaymentMethod(details) {
+            if (!details) return false;
+            const upi = (details.upiId || details.upi_id || '').trim();
+            const qr = (details.qrCodeUrl || details.qrImageUrl || details.scannerUrl || details.qrUrl || '').trim();
+            return Boolean(upi || qr);
+        }
+
+        async function loadPaymentState(neg) {
+            currentPaymentData = null;
+            currentTutorPaymentDetails = null;
+            if (!neg || neg.status !== 'AGREED') return;
+
+            try {
+                const payRes = await apiFetch(`/api/payments/by-negotiation/${neg.id}`);
+                currentPaymentData = payRes?.data || null;
+            } catch (_) {
+                currentPaymentData = null;
+            }
+
+            if (neg.teacherId) {
+                try {
+                    const tutorPayRes = await apiFetch(`/api/payments/tutor/${neg.teacherId}/details`);
+                    currentTutorPaymentDetails = tutorPayRes?.data || null;
+                } catch (_) {
+                    currentTutorPaymentDetails = null;
+                }
+            }
+        }
+
+        function copyUpiId(upi) {
+            if (!upi) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(upi).then(() => {
+                    notifyUser(`UPI ID (${upi}) copied!`, 'success');
+                }).catch(() => {
+                    notifyUser(`UPI ID: ${upi}`, 'success');
+                });
+            } else {
+                notifyUser(`UPI ID: ${upi}`, 'success');
+            }
+        }
+
+        function renderTutorPaymentDetailsBox(neg, details) {
+            const box = document.getElementById('tutorPaymentDetailsBox');
+            if (!box) return;
+
+            const upiId = (details?.upiId || details?.upi_id || '').trim();
+            const holderName = (details?.accountHolderName || details?.account_holder_name || neg.teacherName || 'Tutor').trim();
+            const qrUrl = (details?.qrCodeUrl || details?.qrImageUrl || details?.scannerUrl || details?.qrUrl || '').trim();
+
+            if (!hasTutorPaymentMethod(details)) {
+                box.innerHTML = `
+                    <div>
+                        <strong style="color: var(--color-amber, #e0a954);">Tutor Payment Details Not Available</strong>
+                        <p style="margin: 4px 0 0; font-size: 0.85rem; color: var(--text-secondary);">
+                            Payment cannot be initiated until ${neg.teacherName || 'the tutor'} adds a UPI ID or QR scanner in Profile.
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            box.innerHTML = `
+                <div>
+                    <div style="font-size: 0.82rem; color: var(--text-secondary);">Pay To</div>
+                    <div style="font-size: 1rem; font-weight: 600; margin-top: 2px;">${holderName} • Amount: <span style="color: var(--color-amber, #e0a954);">₹${neg.agreedPrice}</span></div>
+                    ${upiId ? `
+                        <div class="upi-row">
+                            <span>UPI ID: <strong>${upiId}</strong></span>
+                            <button type="button" onclick="copyUpiId('${upiId.replace(/'/g, "\\'")}')" class="btn btn-outline" style="padding: 4px 10px; font-size: 0.78rem;">Copy UPI</button>
+                        </div>
+                    ` : `<p style="margin: 6px 0 0; font-size: 0.85rem; color: var(--text-secondary);">No UPI ID provided — scan the QR code.</p>`}
+                </div>
+                ${qrUrl ? `
+                    <div style="text-align: center;">
+                        <img src="${qrUrl}" alt="Tutor Payment QR Scanner" class="qr-preview" onerror="this.style.display='none';">
+                        <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px;">Scan QR to Pay</div>
+                    </div>
+                ` : ''}
+            `;
+        }
+
+        function updatePaymentPanel(neg, payment, tutorDetails) {
+            const panel = document.getElementById('paymentPanel');
+            if (!panel) return;
+
+            const currentId = getCurrentUserId();
+            const requesterId = neg?.requesterId != null ? Number(neg.requesterId) : null;
+            const isRequester = currentId !== null && requesterId !== null && currentId === requesterId;
+
+            if (!neg || neg.status !== 'AGREED' || !isRequester) {
+                panel.style.display = 'none';
+                return;
+            }
+
+            if (payment && payment.status === 'COMPLETED') {
+                panel.style.display = 'none';
+                return;
+            }
+
+            panel.style.display = 'block';
+            renderTutorPaymentDetailsBox(neg, tutorDetails);
+
+            const actionsWrap = document.getElementById('learnerPaymentActions');
+            const methodSelect = document.getElementById('paymentMethod');
+            const utrInput = document.getElementById('utrInput');
+            const btnInitiate = document.getElementById('btnInitiatePay');
+            const btnSubmit = document.getElementById('btnSubmitUtr');
+            const hint = document.getElementById('paymentHint');
+
+            const canPay = hasTutorPaymentMethod(tutorDetails);
+
+            if (!canPay && !payment) {
+                actionsWrap.style.display = 'none';
+                hint.textContent = 'Waiting for tutor to configure UPI ID or scanner before payment can be made.';
+                return;
+            }
+
+            actionsWrap.style.display = 'block';
+
+            if (payment && payment.paymentMethod) {
+                methodSelect.value = payment.paymentMethod;
+            }
+            if (payment && payment.utrReference && !utrInput.value) {
+                utrInput.value = payment.utrReference;
+            }
+
+            if (!payment) {
+                methodSelect.disabled = false;
+                btnInitiate.disabled = false;
+                btnSubmit.disabled = true;
+                hint.textContent = `Pay ₹${neg.agreedPrice} using the tutor's UPI ID or scanner above, click "Initiate Payment", then enter your UTR and click "Submit UTR".`;
+            } else if (payment.status === 'PENDING' || payment.status === 'REJECTED') {
+                methodSelect.disabled = true;
+                btnInitiate.disabled = true;
+                btnSubmit.disabled = false;
+                hint.textContent = payment.status === 'REJECTED'
+                    ? 'Previous UTR was rejected. Enter a valid UTR number and click "Submit UTR".'
+                    : 'Payment is initiated. Enter your UTR reference number and click "Submit UTR".';
+            } else {
+                methodSelect.disabled = true;
+                btnInitiate.disabled = true;
+                btnSubmit.disabled = true;
+                hint.textContent = `UTR submitted (Status: ${payment.status}). Waiting for tutor verification.`;
+            }
+        }
+
+        function buildAgreedActionButtons(neg, payment) {
+            const currentId = getCurrentUserId();
+            const requesterId = neg?.requesterId != null ? Number(neg.requesterId) : null;
+            const teacherId = neg?.teacherId != null ? Number(neg.teacherId) : null;
+
+            const isRequester = currentId !== null && requesterId !== null && currentId === requesterId;
+            const isTeacher = currentId !== null && teacherId !== null && currentId === teacherId;
+
+            if (payment && payment.status === 'COMPLETED') {
+                return `
+                    <button type="button" onclick="createScheduledSession()" class="btn btn-primary" style="padding: 8px 14px; font-size: 0.85rem;">Schedule Session</button>
+                    <a href="sessions.html" class="btn btn-outline" style="padding: 8px 14px; font-size: 0.85rem; text-decoration: none;">View Sessions</a>
+                `;
+            }
+
+            if (payment && payment.status === 'PENDING_VERIFICATION' && (isTeacher || !isRequester)) {
+                return `
+                    <button type="button" onclick="verifyPaymentAndCreateSession(${payment.id})" class="btn btn-primary" style="padding: 8px 14px; font-size: 0.85rem;">Verify Payment &amp; Schedule</button>
+                    <a href="sessions.html" class="btn btn-outline" style="padding: 8px 14px; font-size: 0.85rem; text-decoration: none;">View Sessions</a>
+                `;
+            }
+
+            if (isRequester) {
+                return `
+                    <span class="btn btn-outline" style="padding: 8px 14px; font-size: 0.85rem; cursor: default;">Payment: ${payment ? payment.status : 'NOT_INITIATED'}</span>
+                    <a href="sessions.html" class="btn btn-outline" style="padding: 8px 14px; font-size: 0.85rem; text-decoration: none;">View Sessions</a>
+                `;
+            }
+
+            return `
+                <span class="btn btn-outline" style="padding: 8px 14px; font-size: 0.85rem; cursor: default;">Payment: ${payment ? payment.status : 'NOT_INITIATED'}</span>
+                <a href="sessions.html" class="btn btn-outline" style="padding: 8px 14px; font-size: 0.85rem; text-decoration: none;">View Sessions</a>
+            `;
+        }
 
         async function loadNegotiation() {
             try {
                 const res = await apiFetch(`/api/negotiations/${negId}`);
                 const neg = res.data;
-                const container = document.getElementById('negDetails');
-                
-                container.innerHTML = `
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <div>
-                            <h2>${neg.skillName}</h2>
-                            <p>Status: <strong style="color: var(--color-sage);">${neg.status}</strong></p>
-                            <p>Teacher: ${neg.teacherName} • Requester: ${neg.requesterName}</p>
-                        </div>
-                        ${neg.status === 'AGREED' ? `<div style="text-align:right;">
-                            <p style="font-size: 0.9rem; margin:0;">Agreed Price</p>
-                            <h3 style="color: var(--color-amber); margin:0;">₹${neg.agreedPrice}</h3>
-                        </div>` : ''}
-                    </div>
-                `;
+                currentNegotiationData = neg;
+                currentNegotiationStatus = neg.status;
 
-                // If negotiation is in progress, show offer form
-                if(neg.status === 'IN_PROGRESS') {
-                    document.getElementById('offerFormContainer').style.display = 'block';
+                await loadPaymentState(neg);
+
+                const container = document.getElementById('negDetails');
+                const scheduleDisplay = neg.agreedSchedule ? new Date(neg.agreedSchedule).toLocaleString() : 'Not set';
+
+                let agreedSection = '';
+                if (neg.status === 'AGREED') {
+                    agreedSection = `
+                        <div style="text-align: right;">
+                            <p style="font-size: 0.9rem; margin: 0;">Agreed Price</p>
+                            <h3 style="color: var(--color-amber, #e0a954); margin: 0 0 6px;">₹${neg.agreedPrice}</h3>
+                            <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0 0 10px;">Schedule: ${scheduleDisplay}</p>
+                            <div style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
+                                ${buildAgreedActionButtons(neg, currentPaymentData)}
+                            </div>
+                        </div>
+                    `;
                 }
 
-                loadOffers();
-            } catch(e) {
-                showAlert('alert-box', e.message);
+                container.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+                        <div>
+                            <h2 style="margin: 0 0 6px;">${neg.skillName || 'Negotiation'}</h2>
+                            <p style="margin: 4px 0;">Status: <strong style="color: var(--color-sage, #9aaf8b);">${neg.status}</strong></p>
+                            <p style="margin: 4px 0;">Teacher: ${neg.teacherName || '-'} • Requester: ${neg.requesterName || '-'}</p>
+                        </div>
+                        ${agreedSection}
+                    </div>
+                    ${neg.status === 'AGREED' ? `
+                        <div class="payment-box">
+                            ${currentPaymentData
+                                ? `Payment Status: <strong>${currentPaymentData.status}</strong>${currentPaymentData.utrReference ? ` • UTR: <strong>${currentPaymentData.utrReference}</strong>` : ''}${currentPaymentData.rejectionReason ? ` • Reason: <strong>${currentPaymentData.rejectionReason}</strong>` : ''}`
+                                : `Payment Status: <strong>NOT INITIATED</strong> — Check tutor's UPI/scanner below to pay and submit UTR.`
+                            }
+                        </div>
+                    ` : ''}
+                `;
+
+                updatePaymentPanel(neg, currentPaymentData, currentTutorPaymentDetails);
+
+                document.getElementById('offerFormContainer').style.display =
+                    neg.status === 'IN_PROGRESS' ? 'block' : 'none';
+
+                await loadOffers();
+            } catch (e) {
+                document.getElementById('negDetails').innerHTML = `<p style="color: var(--text-secondary);">Could not load negotiation details.</p>`;
+                notifyUser(e.message);
             }
         }
 
         async function loadOffers() {
             try {
                 const res = await apiFetch(`/api/negotiations/${negId}/offers`);
-                const offers = res.data;
+                const offers = res.data || [];
                 const container = document.getElementById('offersList');
-                
-                if(!offers || offers.length === 0) {
+
+                if (offers.length === 0) {
                     container.innerHTML = '<p>No offers yet. Be the first to propose terms.</p>';
                     return;
                 }
 
-                // Latest offer is the last one in the array (assuming chronological order)
                 const latestOffer = offers[offers.length - 1];
                 latestOfferSenderId = latestOffer.senderId;
 
-                // Show Accept button if current user is NOT the sender of the latest offer
+                const currentId = getCurrentUserId();
                 let acceptBtn = '';
-                if(currentUser.id !== latestOfferSenderId) {
-                    acceptBtn = `<button onclick="acceptOffer()" class="btn btn-primary">Accept Latest Offer (₹${latestOffer.offeredPrice})</button>`;
+                if (currentNegotiationStatus === 'IN_PROGRESS' && currentId !== null && currentId !== Number(latestOfferSenderId)) {
+                    acceptBtn = `<button type="button" onclick="acceptOffer()" class="btn btn-primary">Accept Latest Offer (₹${latestOffer.offeredPrice})</button>`;
                 }
 
-                // Render offers
                 let html = '';
                 offers.forEach(o => {
-                    const isMe = o.senderId === currentUser.id;
+                    const isMe = currentId !== null && Number(o.senderId) === currentId;
+                    const scheduleText = o.proposedSchedule ? new Date(o.proposedSchedule).toLocaleString() : 'Not specified';
                     html += `
                         <div class="offer ${isMe ? 'me' : 'them'}">
                             <div class="offer-header">
-                                <span><strong>${o.senderName}</strong> (${isMe ? 'You' : 'Other'})</span>
-                                <span>${new Date(o.createdAt).toLocaleString()}</span>
+                                <span><strong>${o.senderName || 'User'}</strong> (${isMe ? 'You' : 'Other'})</span>
+                                <span>${o.createdAt ? new Date(o.createdAt).toLocaleString() : ''}</span>
                             </div>
                             <div class="offer-price">₹${o.offeredPrice}</div>
                             <p style="font-size: 0.85rem; margin: 5px 0;">${o.message || 'No message'}</p>
-                            <p style="font-size: 0.8rem; color: var(--text-secondary);">Proposed: ${new Date(o.proposedSchedule).toLocaleString()}</p>
+                            <p style="font-size: 0.8rem; color: var(--text-secondary); margin: 0;">Proposed: ${scheduleText}</p>
                         </div>
                     `;
                 });
 
-                html += `<div class="accept-bar">
-                    <p style="margin:0;">Latest offer: <strong>₹${latestOffer.offeredPrice}</strong></p>
-                    ${acceptBtn}
-                </div>`;
+                html += `
+                    <div class="accept-bar">
+                        <p style="margin: 0;">Latest offer: <strong>₹${latestOffer.offeredPrice}</strong></p>
+                        ${acceptBtn}
+                    </div>
+                `;
 
                 container.innerHTML = html;
-            } catch(e) { showAlert('alert-box', e.message); }
+            } catch (e) {
+                document.getElementById('offersList').innerHTML = `<p style="color: var(--text-secondary);">Could not load offers.</p>`;
+                notifyUser(e.message);
+            }
         }
 
-        document.getElementById('offerForm').addEventListener('submit', async(e) => {
+        document.getElementById('offerForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const btn = e.target.querySelector('button');
+            const btn = e.target.querySelector('button[type="submit"]');
             btn.disabled = true;
 
             const payload = {
                 offeredPrice: parseFloat(document.getElementById('offeredPrice').value),
                 proposedSchedule: document.getElementById('proposedSchedule').value,
-                message: document.getElementById('offerMessage').value
+                message: document.getElementById('offerMessage').value.trim()
             };
 
             try {
                 await apiFetch(`/api/negotiations/${negId}/offers`, 'POST', payload);
                 document.getElementById('offerForm').reset();
-                loadNegotiation();
-            } catch(e) { showAlert('alert-box', e.message); } 
-            finally { btn.disabled = false; }
+                notifyUser('Offer sent successfully!', 'success');
+                await loadNegotiation();
+            } catch (e) {
+                notifyUser(e.message);
+            } finally {
+                btn.disabled = false;
+            }
         });
 
         async function acceptOffer() {
-            if(!confirm('Are you sure you want to accept the latest offer?')) return;
+            const confirmed = await openConfirmModal(
+                'Accept this offer and lock in the agreed price and schedule?',
+                'Accept Offer',
+                'Accept Offer'
+            );
+            if (!confirmed) return;
+
             try {
                 await apiFetch(`/api/negotiations/${negId}/accept`, 'POST');
-                alert('Negotiation accepted! Payment next.');
-                window.location.href = 'requests.html'; // Or payment page
-            } catch(e) { alert(e.message); }
+                notifyUser('Offer accepted! Terms are now AGREED.', 'success');
+                await loadNegotiation();
+            } catch (e) {
+                notifyUser(e.message);
+            }
+        }
+
+        async function cancelNegotiation() {
+            const confirmed = await openConfirmModal(
+                'Cancel this negotiation? No further offers or bookings can be made.',
+                'Cancel Negotiation',
+                'Yes, Cancel'
+            );
+            if (!confirmed) return;
+
+            try {
+                await apiFetch(`/api/negotiations/${negId}/cancel`, 'POST');
+                notifyUser('Negotiation cancelled.', 'success');
+                await loadNegotiation();
+            } catch (e) {
+                notifyUser(e.message);
+            }
+        }
+
+        async function handleInitiatePayment() {
+            try {
+                if (!hasTutorPaymentMethod(currentTutorPaymentDetails)) {
+                    notifyUser('Tutor UPI ID or QR scanner is not available yet.');
+                    return;
+                }
+                const paymentMethod = document.getElementById('paymentMethod').value || 'UPI';
+                const initRes = await apiFetch('/api/payments/initiate', 'POST', {
+                    negotiationId: Number(negId),
+                    paymentMethod
+                });
+                currentPaymentData = initRes?.data || null;
+                notifyUser('Payment initiated! Now enter your UTR number and click Submit UTR.', 'success');
+                await loadNegotiation();
+            } catch (e) {
+                notifyUser(e.message);
+            }
+        }
+
+        async function handleSubmitUtr() {
+            try {
+                const utr = document.getElementById('utrInput').value.trim();
+                if (!utr) {
+                    notifyUser('Please enter a UTR reference number first.');
+                    return;
+                }
+
+                let paymentId = currentPaymentData?.id;
+                if (!paymentId) {
+                    if (!hasTutorPaymentMethod(currentTutorPaymentDetails)) {
+                        notifyUser('Tutor UPI ID or QR scanner is not available yet.');
+                        return;
+                    }
+                    const paymentMethod = document.getElementById('paymentMethod').value || 'UPI';
+                    const initRes = await apiFetch('/api/payments/initiate', 'POST', {
+                        negotiationId: Number(negId),
+                        paymentMethod
+                    });
+                    paymentId = initRes?.data?.id;
+                }
+
+                if (!paymentId) {
+                    notifyUser('Could not find payment ID.');
+                    return;
+                }
+
+                await apiFetch(`/api/payments/${paymentId}/submit-utr`, 'POST', { utr });
+                notifyUser('UTR submitted! Waiting for tutor verification.', 'success');
+                await loadNegotiation();
+            } catch (e) {
+                notifyUser(e.message);
+            }
+        }
+
+        async function verifyPaymentAndCreateSession(paymentId) {
+            const confirmed = await openConfirmModal(
+                'Verify this payment and schedule the session?',
+                'Verify Payment',
+                'Verify & Schedule'
+            );
+            if (!confirmed) return;
+
+            try {
+                await apiFetch(`/api/payments/${paymentId}/verify`, 'POST');
+                await createScheduledSession();
+            } catch (e) {
+                notifyUser(e.message);
+            }
+        }
+
+        async function createScheduledSession() {
+            try {
+                await apiFetch('/api/sessions', 'POST', {
+                    negotiationId: Number(negId)
+                });
+                notifyUser('Session scheduled! Redirecting to My Sessions...', 'success');
+                setTimeout(() => {
+                    window.location.href = 'sessions.html';
+                }, 800);
+            } catch (e) {
+                notifyUser(e.message);
+            }
         }
     </script>
 </body>
