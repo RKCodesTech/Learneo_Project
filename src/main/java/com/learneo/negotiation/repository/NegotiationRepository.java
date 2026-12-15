@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -31,9 +32,17 @@ public class NegotiationRepository {
         neg.setLearningRequestId(rs.getLong("learning_request_id"));
         neg.setStatus(rs.getString("status"));
         neg.setAgreedPrice(rs.getBigDecimal("agreed_price"));
-        neg.setAgreedSchedule(rs.getTimestamp("agreed_schedule") != null
-                ? rs.getTimestamp("agreed_schedule").toLocalDateTime()
-                : null);
+
+        Timestamp agreedScheduleTs = rs.getTimestamp("agreed_schedule");
+        if (agreedScheduleTs != null) {
+            neg.setAgreedSchedule(agreedScheduleTs.toLocalDateTime());
+        } else {
+            String agreedScheduleStr = rs.getString("agreed_schedule");
+            if (agreedScheduleStr != null && !agreedScheduleStr.isBlank()) {
+                neg.setAgreedSchedule(parseFlexibleDateTime(agreedScheduleStr));
+            }
+        }
+
         neg.setCreatedAt(rs.getTimestamp("created_at") != null
                 ? rs.getTimestamp("created_at").toLocalDateTime()
                 : null);
@@ -42,6 +51,14 @@ public class NegotiationRepository {
                 : null);
         return neg;
     };
+
+    private static LocalDateTime parseFlexibleDateTime(String value) {
+        try {
+            return LocalDateTime.parse(value);
+        } catch (Exception ignored) {
+            return Timestamp.valueOf(value).toLocalDateTime();
+        }
+    }
 
     // ==================== Insert ====================
 
@@ -56,19 +73,19 @@ public class NegotiationRepository {
             PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
             ps.setLong(1, negotiation.getLearningRequestId());
             ps.setString(2, negotiation.getStatus());
-            
+
             if (negotiation.getAgreedPrice() != null) {
                 ps.setBigDecimal(3, negotiation.getAgreedPrice());
             } else {
                 ps.setNull(3, java.sql.Types.DECIMAL);
             }
-            
+
             if (negotiation.getAgreedSchedule() != null) {
-                ps.setTimestamp(4, java.sql.Timestamp.valueOf(negotiation.getAgreedSchedule()));
+                ps.setTimestamp(4, Timestamp.valueOf(negotiation.getAgreedSchedule()));
             } else {
                 ps.setNull(4, java.sql.Types.TIMESTAMP);
             }
-            
+
             return ps;
         }, keyHolder);
 
@@ -88,10 +105,6 @@ public class NegotiationRepository {
         return results.stream().findFirst();
     }
 
-    /**
-     * Finds the currently active (IN_PROGRESS) negotiation for a learning request.
-     * Used to enforce: only one IN_PROGRESS negotiation per learning request.
-     */
     public Optional<Negotiation> findActiveByLearningRequestId(Long learningRequestId) {
         String sql = "SELECT id, learning_request_id, status, agreed_price, agreed_schedule, " +
                 "created_at, updated_at FROM negotiations " +
@@ -102,23 +115,18 @@ public class NegotiationRepository {
 
     // ==================== Update ====================
 
-    /**
-     * Race-safe update for status transitions.
-     * Only updates if the current status is IN_PROGRESS.
-     * Returns true if exactly one row was updated.
-     */
-    public boolean updateStatusAndAgreedTerms(Long id, String newStatus, 
-                                              BigDecimal agreedPrice, 
+    public boolean updateStatusAndAgreedTerms(Long id, String newStatus,
+                                              BigDecimal agreedPrice,
                                               LocalDateTime agreedSchedule) {
         String sql = "UPDATE negotiations SET status = ?, agreed_price = ?, agreed_schedule = ?, " +
                 "updated_at = NOW() WHERE id = ? AND status = 'IN_PROGRESS'";
-        
-        int rows = jdbcTemplate.update(sql, 
-                newStatus, 
-                agreedPrice, 
-                agreedSchedule != null ? java.sql.Timestamp.valueOf(agreedSchedule) : null,
+
+        int rows = jdbcTemplate.update(sql,
+                newStatus,
+                agreedPrice,
+                agreedSchedule != null ? Timestamp.valueOf(agreedSchedule) : null,
                 id);
-                
+
         return rows > 0;
     }
 }

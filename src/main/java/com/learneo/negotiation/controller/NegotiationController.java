@@ -25,94 +25,71 @@ public class NegotiationController {
         this.userService = userService;
     }
 
-    // ==================== Start Negotiation ====================
-
     @PostMapping
     public ResponseEntity<ApiResponse<NegotiationResponse>> startNegotiation(
             Authentication authentication,
             @Valid @RequestBody NegotiationStartRequest request) {
-
         Long currentUserId = currentUserId(authentication);
         NegotiationResponse response = negotiationService.startNegotiation(currentUserId, request);
-
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
+        return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Negotiation started successfully", response));
     }
-
-    // ==================== Make Offer ====================
-
-    @PostMapping("/{id}/offers")
-    public ResponseEntity<ApiResponse<NegotiationOfferResponse>> makeOffer(
-            Authentication authentication,
-            @PathVariable Long id,
-            @Valid @RequestBody NegotiationOfferRequest request) {
-
-        Long currentUserId = currentUserId(authentication);
-        NegotiationOfferResponse response = negotiationService.makeOffer(currentUserId, id, request);
-
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Offer submitted successfully", response));
-    }
-
-    // ==================== Accept Offer ====================
-
-    @PostMapping("/{id}/accept")
-    public ResponseEntity<ApiResponse<NegotiationResponse>> acceptOffer(
-            Authentication authentication,
-            @PathVariable Long id) {
-
-        Long currentUserId = currentUserId(authentication);
-        NegotiationResponse response = negotiationService.acceptOffer(currentUserId, id);
-
-        return ResponseEntity.ok(
-                ApiResponse.success("Offer accepted successfully", response));
-    }
-
-    // ==================== Cancel Negotiation ====================
-
-    @PostMapping("/{id}/cancel")
-    public ResponseEntity<ApiResponse<NegotiationResponse>> cancelNegotiation(
-            Authentication authentication,
-            @PathVariable Long id) {
-
-        Long currentUserId = currentUserId(authentication);
-        NegotiationResponse response = negotiationService.cancelNegotiation(currentUserId, id);
-
-        return ResponseEntity.ok(
-                ApiResponse.success("Negotiation cancelled successfully", response));
-    }
-
-    // ==================== Get Negotiation ====================
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<NegotiationResponse>> getNegotiationById(
             Authentication authentication,
-            @PathVariable Long id) {
-
+            @PathVariable("id") Long id) {
         Long currentUserId = currentUserId(authentication);
         NegotiationResponse response = negotiationService.getNegotiationById(currentUserId, id);
-
-        return ResponseEntity.ok(
-                ApiResponse.success("Negotiation fetched successfully", response));
+        return ResponseEntity.ok(ApiResponse.success("Negotiation fetched successfully", response));
     }
 
-    // ==================== Get All Offers ====================
+    @GetMapping("/by-request/{learningRequestId}")
+    public ResponseEntity<ApiResponse<NegotiationResponse>> getByLearningRequest(
+            Authentication authentication,
+            @PathVariable("learningRequestId") Long learningRequestId) {
+        Long currentUserId = currentUserId(authentication);
+        NegotiationResponse response = negotiationService.getActiveByLearningRequestId(currentUserId, learningRequestId);
+        return ResponseEntity.ok(ApiResponse.success("Active negotiation fetched successfully", response));
+    }
+
+    @PostMapping("/{id}/offers")
+    public ResponseEntity<ApiResponse<NegotiationOfferResponse>> makeOffer(
+            Authentication authentication,
+            @PathVariable("id") Long id,
+            @Valid @RequestBody NegotiationOfferRequest request) {
+        Long currentUserId = currentUserId(authentication);
+        NegotiationOfferResponse response = negotiationService.makeOffer(currentUserId, id, request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Offer sent successfully", response));
+    }
 
     @GetMapping("/{id}/offers")
     public ResponseEntity<ApiResponse<List<NegotiationOfferResponse>>> getOffers(
             Authentication authentication,
-            @PathVariable Long id) {
-
+            @PathVariable("id") Long id) {
         Long currentUserId = currentUserId(authentication);
         List<NegotiationOfferResponse> offers = negotiationService.getOffers(currentUserId, id);
-
-        return ResponseEntity.ok(
-                ApiResponse.success("Offer history fetched successfully", offers));
+        return ResponseEntity.ok(ApiResponse.success("Offers fetched successfully", offers));
     }
 
-    // ==================== Helper ====================
+    @PostMapping("/{id}/accept")
+    public ResponseEntity<ApiResponse<NegotiationResponse>> acceptOffer(
+            Authentication authentication,
+            @PathVariable("id") Long id) {
+        Long currentUserId = currentUserId(authentication);
+        NegotiationResponse response = negotiationService.acceptOffer(currentUserId, id);
+        return ResponseEntity.ok(ApiResponse.success("Offer accepted and terms agreed", response));
+    }
+
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<ApiResponse<NegotiationResponse>> cancelNegotiation(
+            Authentication authentication,
+            @PathVariable("id") Long id) {
+        Long currentUserId = currentUserId(authentication);
+        NegotiationResponse response = negotiationService.cancelNegotiation(currentUserId, id);
+        return ResponseEntity.ok(ApiResponse.success("Negotiation cancelled", response));
+    }
 
     private Long currentUserId(Authentication authentication) {
         User user = userService.findEntityByEmail(authentication.getName());

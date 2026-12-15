@@ -10,10 +10,12 @@ import com.learneo.negotiation.entity.Negotiation;
 import com.learneo.negotiation.entity.NegotiationOffer;
 import com.learneo.negotiation.repository.NegotiationOfferRepository;
 import com.learneo.negotiation.repository.NegotiationRepository;
+import com.learneo.notification.service.NotificationService;
 import com.learneo.skill.entity.Skill;
 import com.learneo.skill.repository.SkillRepository;
 import com.learneo.user.entity.User;
 import com.learneo.user.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,9 @@ public class NegotiationService {
     private final UserService userService;
     private final SkillRepository skillRepository;
 
+    @Autowired(required = false)
+    private NotificationService notificationService;
+
     public NegotiationService(NegotiationRepository negotiationRepository,
                               NegotiationOfferRepository offerRepository,
                               LearningRequestRepository learningRequestRepository,
@@ -46,8 +51,6 @@ public class NegotiationService {
         this.userService = userService;
         this.skillRepository = skillRepository;
     }
-
-    // ==================== Start Negotiation ====================
 
     @Transactional
     public NegotiationResponse startNegotiation(Long currentUserId, NegotiationStartRequest request) {
@@ -76,14 +79,11 @@ public class NegotiationService {
             Long newId = negotiationRepository.insert(negotiation);
             negotiation.setId(newId);
         } catch (DuplicateKeyException e) {
-            // Caught by the DB unique constraint (uq_active_negotiation) during race condition
             throw new BadRequestException("An active negotiation already exists for this request (concurrency)");
         }
 
         return toNegotiationResponse(negotiation, lr);
     }
-
-    // ==================== Make Offer ====================
 
     @Transactional
     public NegotiationOfferResponse makeOffer(Long currentUserId, Long negotiationId, NegotiationOfferRequest request) {
@@ -91,7 +91,6 @@ public class NegotiationService {
         LearningRequest lr = getLearningRequestForNegotiation(negotiation);
         validateParticipant(lr, currentUserId);
 
-        // Strict Alternating Offers Logic
         offerRepository.findLatestByNegotiationId(negotiationId).ifPresent(latestOffer -> {
             if (latestOffer.getSenderId().equals(currentUserId)) {
                 throw new BadRequestException("You cannot send two offers in a row. Wait for the other party to respond.");
@@ -108,10 +107,16 @@ public class NegotiationService {
         Long newId = offerRepository.insert(offer);
         offer.setId(newId);
 
+        Long recipientId = getOtherParticipantId(lr, currentUserId);
+        createNotificationSafe(
+                recipientId,
+                "NEGOTIATION_OFFER",
+                "New offer of ₹" + offer.getOfferedPrice() + " received in negotiation #" + negotiationId,
+                negotiationId
+        );
+
         return toOfferResponse(offer);
     }
-
-    // ==================== Accept Offer ====================
 
     @Transactional
     public NegotiationResponse acceptOffer(Long currentUserId, Long negotiationId) {
@@ -133,15 +138,20 @@ public class NegotiationService {
             throw new BadRequestException("Negotiation is no longer in progress");
         }
 
-        // Update in-memory object for response
         negotiation.setStatus(STATUS_AGREED);
         negotiation.setAgreedPrice(latestOffer.getOfferedPrice());
         negotiation.setAgreedSchedule(latestOffer.getProposedSchedule());
 
+        Long recipientId = getOtherParticipantId(lr, currentUserId);
+        createNotificationSafe(
+                recipientId,
+                "NEGOTIATION_AGREED",
+                "Offer of ₹" + latestOffer.getOfferedPrice() + " accepted for negotiation #" + negotiationId,
+                negotiationId
+        );
+
         return toNegotiationResponse(negotiation, lr);
     }
-
-    // ==================== Cancel Negotiation ====================
 
     @Transactional
     public NegotiationResponse cancelNegotiation(Long currentUserId, Long negotiationId) {
@@ -157,10 +167,17 @@ public class NegotiationService {
         }
 
         negotiation.setStatus(STATUS_CANCELLED);
+
+        Long recipientId = getOtherParticipantId(lr, currentUserId);
+        createNotificationSafe(
+                recipientId,
+                "NEGOTIATION_CANCELLED",
+                "Negotiation #" + negotiationId + " was cancelled",
+                negotiationId
+        );
+
         return toNegotiationResponse(negotiation, lr);
     }
-
-    // ==================== Read ====================
 
     public NegotiationResponse getNegotiationById(Long currentUserId, Long negotiationId) {
         Negotiation negotiation = negotiationRepository.findById(negotiationId)
@@ -168,6 +185,17 @@ public class NegotiationService {
 
         LearningRequest lr = getLearningRequestForNegotiation(negotiation);
         validateParticipant(lr, currentUserId);
+
+        return toNegotiationResponse(negotiation, lr);
+    }
+
+    public NegotiationResponse getActiveByLearningRequestId(Long currentUserId, Long learningRequestId) {
+        LearningRequest lr = learningRequestRepository.findById(learningRequestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Learning request not found"));
+        validateParticipant(lr, currentUserId);
+
+        Negotiation negotiation = negotiationRepository.findActiveByLearningRequestId(learningRequestId)
+                .orElseThrow(() -> new ResourceNotFoundException("No active negotiation found for this request"));
 
         return toNegotiationResponse(negotiation, lr);
     }
@@ -186,8 +214,6 @@ public class NegotiationService {
         }
         return out;
     }
-
-    // ==================== Helpers ====================
 
     private Negotiation getValidNegotiation(Long negotiationId) {
         Negotiation negotiation = negotiationRepository.findById(negotiationId)
@@ -209,6 +235,15 @@ public class NegotiationService {
         }
     }
 
+    private Long getOtherParticipantId(LearningRequest lr, Long currentUserId) {
+        return lr.getRequesterId().equals(currentUserId) ? lr.getTeacherId() : lr.getRequesterId();
+    }
+
+    private void createNotificationSafe(Long userId, String type, String message, Long referenceId) {
+        if (notificationService == null || userId == null) return;
+        notificationService.createNotification(userId, type, message, referenceId);
+    }
+
     private NegotiationResponse toNegotiationResponse(Negotiation negotiation, LearningRequest lr) {
         NegotiationResponse response = new NegotiationResponse();
         response.setId(negotiation.getId());
@@ -222,7 +257,6 @@ public class NegotiationService {
         response.setRequesterId(lr.getRequesterId());
         response.setTeacherId(lr.getTeacherId());
 
-        // Fetch names
         User requester = userService.findEntityById(lr.getRequesterId());
         User teacher = userService.findEntityById(lr.getTeacherId());
         response.setRequesterName(requester.getName());
@@ -232,7 +266,6 @@ public class NegotiationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Skill not found"));
         response.setSkillName(skill.getName());
 
-        // Fetch latest offer (nullable)
         offerRepository.findLatestByNegotiationId(negotiation.getId())
                 .ifPresent(latest -> response.setLatestOffer(toOfferResponse(latest)));
 
