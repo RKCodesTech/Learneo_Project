@@ -7,6 +7,7 @@ import com.learneo.learningrequest.entity.LearningRequest;
 import com.learneo.learningrequest.repository.LearningRequestRepository;
 import com.learneo.negotiation.entity.Negotiation;
 import com.learneo.negotiation.repository.NegotiationRepository;
+import com.learneo.notification.service.NotificationService;
 import com.learneo.payment.dto.PaymentDetailResponse;
 import com.learneo.payment.dto.PaymentInitiateRequest;
 import com.learneo.payment.dto.PaymentResponse;
@@ -20,9 +21,11 @@ import com.learneo.skill.entity.Skill;
 import com.learneo.skill.repository.SkillRepository;
 import com.learneo.user.entity.User;
 import com.learneo.user.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Service
@@ -35,6 +38,9 @@ public class PaymentService {
     private final LearningRequestRepository learningRequestRepository;
     private final UserService userService;
     private final SkillRepository skillRepository;
+
+    @Autowired(required = false)
+    private NotificationService notificationService;
 
     public PaymentService(PaymentRepository paymentRepository,
                           TutorPaymentDetailRepository tutorPaymentDetailRepository,
@@ -115,7 +121,10 @@ public class PaymentService {
             throw new BadRequestException("UTR cannot be empty");
         }
 
-        boolean updated = paymentRepository.submitUtr(paymentId, utr);
+        String cleanUtr = utr.trim();
+        String previousStatus = payment.getStatus();
+
+        boolean updated = paymentRepository.submitUtr(paymentId, cleanUtr);
         if (!updated) {
             throw new BadRequestException("Failed to submit UTR. Duplicate UTR or invalid state.");
         }
@@ -124,16 +133,26 @@ public class PaymentService {
         history.setPaymentId(paymentId);
         history.setActionById(currentUserId);
         history.setActionType("UTR_SUBMITTED");
-        history.setOldStatus(payment.getStatus());
+        history.setOldStatus(previousStatus);
         history.setNewStatus("PENDING_VERIFICATION");
-        history.setNotes("UTR: " + utr);
+        history.setNotes("UTR: " + cleanUtr);
         paymentHistoryRepository.insert(history);
 
         payment.setStatus("PENDING_VERIFICATION");
-        payment.setUtrReference(utr);
+        payment.setUtrReference(cleanUtr);
 
         Negotiation negotiation = negotiationRepository.findById(payment.getNegotiationId()).orElseThrow();
         LearningRequest lr = learningRequestRepository.findById(negotiation.getLearningRequestId()).orElseThrow();
+
+        String skillName = resolveSkillName(lr.getSkillId());
+        String learnerName = userService.findEntityById(lr.getRequesterId()).getName();
+
+        createNotificationSafe(
+                lr.getTeacherId(),
+                "PAYMENT_PENDING_VERIFICATION",
+                learnerName + " submitted UTR " + cleanUtr + " for " + skillName + ".",
+                negotiation.getId()
+        );
 
         return toResponse(payment, lr);
     }
@@ -171,6 +190,17 @@ public class PaymentService {
 
         payment.setStatus("COMPLETED");
         payment.setVerifiedByTeacher(true);
+
+        String skillName = resolveSkillName(lr.getSkillId());
+        String tutorName = userService.findEntityById(lr.getTeacherId()).getName();
+        String amountText = formatAmount(payment.getAmount());
+
+        createNotificationSafe(
+                lr.getRequesterId(),
+                "PAYMENT_COMPLETED",
+                tutorName + " verified your ₹" + amountText + " payment for " + skillName + ".",
+                negotiation.getId()
+        );
 
         return toResponse(payment, lr);
     }
@@ -210,7 +240,52 @@ public class PaymentService {
         payment.setStatus("REJECTED");
         payment.setRejectionReason(reason);
 
+        String skillName = resolveSkillName(lr.getSkillId());
+        String tutorName = userService.findEntityById(lr.getTeacherId()).getName();
+        String reasonText = (reason != null && !reason.isBlank()) ? " — " + reason.trim() : ".";
+
+        createNotificationSafe(
+                lr.getRequesterId(),
+                "PAYMENT_REJECTED",
+                tutorName + " rejected your payment for " + skillName + reasonText,
+                negotiation.getId()
+        );
+
         return toResponse(payment, lr);
+    }
+
+    @Transactional
+    public PaymentDetailResponse saveTutorPaymentDetails(Long userId,
+                                                       String accountHolderName,
+                                                       String upiId,
+                                                       String qrCodeUrl) {
+        User tutor = userService.findEntityById(userId);
+
+        String cleanUpi = upiId != null ? upiId.trim() : "";
+        String cleanQr = qrCodeUrl != null ? qrCodeUrl.trim() : "";
+        String cleanHolder = (accountHolderName != null && !accountHolderName.trim().isEmpty())
+                ? accountHolderName.trim()
+                : tutor.getName();
+
+        if (cleanUpi.isEmpty() && cleanQr.isEmpty()) {
+            throw new BadRequestException("Please provide either a UPI ID or a QR scanner URL/image");
+        }
+
+        TutorPaymentDetail detail = new TutorPaymentDetail();
+        detail.setUserId(userId);
+        detail.setAccountHolderName(cleanHolder);
+        detail.setUpiId(cleanUpi);
+        detail.setQrCodeUrl(cleanQr);
+
+        tutorPaymentDetailRepository.saveOrUpdate(detail);
+
+        PaymentDetailResponse response = new PaymentDetailResponse();
+        response.setUserId(tutor.getId());
+        response.setName(tutor.getName());
+        response.setAccountHolderName(cleanHolder);
+        response.setUpiId(cleanUpi);
+        response.setQrCodeUrl(cleanQr);
+        return response;
     }
 
     public PaymentDetailResponse getTutorPaymentDetails(Long tutorId) {
@@ -223,6 +298,7 @@ public class PaymentService {
         response.setName(tutor.getName());
         response.setUpiId(details.getUpiId());
         response.setAccountHolderName(details.getAccountHolderName());
+        response.setQrCodeUrl(details.getQrCodeUrl());
         return response;
     }
 
@@ -248,10 +324,27 @@ public class PaymentService {
         return toResponse(payment, lr);
     }
 
+    private String resolveSkillName(Long skillId) {
+        if (skillId == null) return "your session";
+        return skillRepository.findSkillById(skillId)
+                .map(Skill::getName)
+                .orElse("your session");
+    }
+
+    private String formatAmount(BigDecimal amount) {
+        if (amount == null) return "0";
+        return amount.stripTrailingZeros().toPlainString();
+    }
+
     private void validateParticipant(LearningRequest lr, Long currentUserId) {
         if (!lr.getRequesterId().equals(currentUserId) && !lr.getTeacherId().equals(currentUserId)) {
             throw new UnauthorizedException("You are not a participant of this payment");
         }
+    }
+
+    private void createNotificationSafe(Long userId, String type, String message, Long referenceId) {
+        if (notificationService == null || userId == null) return;
+        notificationService.createNotification(userId, type, message, referenceId);
     }
 
     private PaymentResponse toResponse(Payment payment, LearningRequest lr) {

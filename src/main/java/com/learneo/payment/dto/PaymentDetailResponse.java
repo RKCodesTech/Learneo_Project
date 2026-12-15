@@ -6,6 +6,7 @@ public class PaymentDetailResponse {
     private String name;
     private String upiId;
     private String accountHolderName;
+    private String qrCodeUrl;
 
     public PaymentDetailResponse() {
     }
@@ -40,5 +41,13 @@ public class PaymentDetailResponse {
 
     public void setAccountHolderName(String accountHolderName) {
         this.accountHolderName = accountHolderName;
+    }
+
+    public String getQrCodeUrl() {
+        return qrCodeUrl;
+    }
+
+    public void setQrCodeUrl(String qrCodeUrl) {
+        this.qrCodeUrl = qrCodeUrl;
     }
 }

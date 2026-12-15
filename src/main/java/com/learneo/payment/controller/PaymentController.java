@@ -40,7 +40,7 @@ public class PaymentController {
     @PostMapping("/{id}/submit-utr")
     public ResponseEntity<ApiResponse<PaymentResponse>> submitUtr(
             Authentication authentication,
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @RequestBody Map<String, String> body) {
         Long userId = currentUserId(authentication);
         String utr = body.get("utr");
@@ -51,7 +51,7 @@ public class PaymentController {
     @PostMapping("/{id}/verify")
     public ResponseEntity<ApiResponse<PaymentResponse>> verifyPayment(
             Authentication authentication,
-            @PathVariable Long id) {
+            @PathVariable("id") Long id) {
         Long userId = currentUserId(authentication);
         PaymentResponse response = paymentService.verifyPayment(userId, id);
         return ResponseEntity.ok(ApiResponse.success("Payment verified successfully", response));
@@ -60,7 +60,7 @@ public class PaymentController {
     @PostMapping("/{id}/reject")
     public ResponseEntity<ApiResponse<PaymentResponse>> rejectPayment(
             Authentication authentication,
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @RequestBody Map<String, String> body) {
         Long userId = currentUserId(authentication);
         String reason = body.get("reason");
@@ -68,8 +68,23 @@ public class PaymentController {
         return ResponseEntity.ok(ApiResponse.success("Payment rejected successfully", response));
     }
 
+    @PostMapping("/tutor/details")
+    public ResponseEntity<ApiResponse<PaymentDetailResponse>> saveTutorPaymentDetails(
+            Authentication authentication,
+            @RequestBody Map<String, String> body) {
+        Long userId = currentUserId(authentication);
+        String accountHolderName = body.get("accountHolderName");
+        String upiId = body.get("upiId");
+        String qrCodeUrl = body.get("qrCodeUrl");
+
+        PaymentDetailResponse response = paymentService.saveTutorPaymentDetails(
+                userId, accountHolderName, upiId, qrCodeUrl);
+        return ResponseEntity.ok(ApiResponse.success("Tutor payment details saved", response));
+    }
+
     @GetMapping("/tutor/{tutorId}/details")
-    public ResponseEntity<ApiResponse<PaymentDetailResponse>> getTutorPaymentDetails(@PathVariable Long tutorId) {
+    public ResponseEntity<ApiResponse<PaymentDetailResponse>> getTutorPaymentDetails(
+            @PathVariable("tutorId") Long tutorId) {
         PaymentDetailResponse response = paymentService.getTutorPaymentDetails(tutorId);
         return ResponseEntity.ok(ApiResponse.success("Tutor payment details fetched", response));
     }
@@ -77,7 +92,7 @@ public class PaymentController {
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<PaymentResponse>> getPaymentById(
             Authentication authentication,
-            @PathVariable Long id) {
+            @PathVariable("id") Long id) {
         Long userId = currentUserId(authentication);
         PaymentResponse response = paymentService.getPaymentById(userId, id);
         return ResponseEntity.ok(ApiResponse.success("Payment fetched successfully", response));
@@ -86,7 +101,7 @@ public class PaymentController {
     @GetMapping("/by-negotiation/{negotiationId}")
     public ResponseEntity<ApiResponse<PaymentResponse>> getPaymentByNegotiation(
             Authentication authentication,
-            @PathVariable Long negotiationId) {
+            @PathVariable("negotiationId") Long negotiationId) {
         Long userId = currentUserId(authentication);
         PaymentResponse response = paymentService.getPaymentByNegotiationId(userId, negotiationId);
         return ResponseEntity.ok(ApiResponse.success("Payment fetched successfully", response));
@@ -96,4 +111,5 @@ public class PaymentController {
         User user = userService.findEntityByEmail(authentication.getName());
         return user.getId();
     }
+
 }
