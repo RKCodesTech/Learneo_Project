@@ -6,12 +6,14 @@
     <link rel="stylesheet" href="css/global.css">
 </head>
 <body>
-	<script src="js/theme.js"></script>
-	<script src="js/api.js"></script>
-	<script src="js/header.js"></script>
-	<script>
-	    renderHeader('skills'); // 'requests', 'profile', etc. ke liye change karein
-	</script>
+    <script src="js/theme.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/header.js"></script>
+    <script>
+        if (typeof renderHeader === 'function') {
+            renderHeader('profile');
+        }
+    </script>
 
     <div class="container animate-in">
         <h1 class="mt-4">Reviews Received</h1>
@@ -20,47 +22,76 @@
         </div>
     </div>
 
-    <script src="js/theme.js"></script>
-    <script src="js/api.js"></script>
     <script>
-        if(!localStorage.getItem('token')) window.location.href = 'login.html';
-        document.getElementById('theme-icon').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️';
+        if (!localStorage.getItem('token')) {
+            window.location.href = 'login.html';
+        }
 
-        let currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+        const themeIcon = document.getElementById('theme-icon');
+        if (themeIcon) {
+            themeIcon.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️';
+        }
 
-        async function loadReviews() {
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text == null ? '' : String(text);
+            return div.innerHTML;
+        }
+
+        async function loadReviews(userId) {
+            const container = document.getElementById('reviewList');
             try {
-                if(!currentUser.id) return;
-                const res = await apiFetch(`/api/reviews/user/${currentUser.id}`);
-                const reviews = res.data;
-                const container = document.getElementById('reviewList');
+                const res = await apiFetch(`/api/reviews/user/${userId}`);
+                const reviews = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
 
-                if(!reviews || reviews.length === 0) {
+                if (reviews.length === 0) {
                     container.innerHTML = '<p>No reviews yet.</p>';
                     return;
                 }
 
-                container.innerHTML = reviews.map(r => `
-                    <div class="card mb-2">
-                        <div style="display:flex; justify-content:space-between;">
-                            <strong>${r.reviewerName}</strong>
-                            <span style="color: var(--color-amber);">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span>
+                container.innerHTML = reviews.map(r => {
+                    const rating = Math.max(0, Math.min(5, Number(r.rating) || 0));
+                    const dateStr = r.createdAt ? new Date(r.createdAt).toLocaleDateString() : '';
+                    return `
+                        <div class="card mb-2">
+                            <div style="display:flex; justify-content:space-between;">
+                                <strong>${escapeHtml(r.reviewerName || 'Anonymous')}</strong>
+                                <span style="color: var(--color-amber);">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</span>
+                            </div>
+                            <p style="margin-top: 10px; font-style: italic;">"${escapeHtml(r.comment || 'No comment')}"</p>
+                            <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 10px;">${escapeHtml(dateStr)}</p>
                         </div>
-                        <p style="margin-top: 10px; font-style: italic;">"${r.comment || 'No comment'}"</p>
-                        <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 10px;">${new Date(r.createdAt).toLocaleDateString()}</p>
-                    </div>
-                `).join('');
-            } catch(e) { alert(e.message); }
+                    `;
+                }).join('');
+            } catch (e) {
+                container.innerHTML = `<p style="color: var(--color-danger, #ef4444);">Failed to load reviews: ${escapeHtml(e.message || 'Unknown error')}</p>`;
+            }
         }
 
-        if(currentUser.id) loadReviews();
-        else {
-            apiFetch('/api/users/me').then(res => {
-                currentUser = res.data;
-                localStorage.setItem('user', JSON.stringify(currentUser));
-                loadReviews();
-            });
+        async function initPage() {
+            const container = document.getElementById('reviewList');
+            try {
+                let currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+                if (!currentUser.id) {
+                    const meRes = await apiFetch('/api/users/me');
+                    currentUser = meRes?.data || meRes || {};
+                    if (currentUser.id) {
+                        localStorage.setItem('user', JSON.stringify(currentUser));
+                    }
+                }
+
+                if (!currentUser.id) {
+                    container.innerHTML = '<p>Unable to identify current user. Please log in again.</p>';
+                    return;
+                }
+
+                await loadReviews(currentUser.id);
+            } catch (e) {
+                container.innerHTML = `<p style="color: var(--color-danger, #ef4444);">Failed to initialize reviews: ${escapeHtml(e.message || 'Unknown error')}</p>`;
+            }
         }
+
+        initPage();
     </script>
 </body>
 </html>
