@@ -3,217 +3,491 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Profile — Learneo</title>
+    <title>User Profile — Learneo</title>
     <link rel="stylesheet" href="css/global.css">
     <style>
-        /* Page Specific Styling */
         .profile-layout {
-            max-width: 800px;
-            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 30px;
+            align-items: start;
+            margin-top: 20px;
         }
 
-        .profile-header-card {
-            display: flex;
-            align-items: center;
-            gap: 25px;
-            margin-bottom: 30px;
-            padding: 30px;
+        .profile-sidebar {
             background-color: var(--bg-card);
             border: 1px solid var(--border-color);
             border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            position: sticky;
+            top: 100px;
         }
 
         .profile-avatar-large {
-            width: 80px;
-            height: 80px;
+            width: 100px;
+            height: 100px;
             border-radius: 50%;
             background-color: var(--color-primary);
             color: var(--bg-main);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 2rem;
+            font-size: 2.5rem;
             font-weight: bold;
-            flex-shrink: 0;
+            margin: 0 auto 20px;
             box-shadow: var(--shadow-md);
         }
 
-        .profile-header-info h2 {
-            margin: 0 0 5px 0;
-            font-size: 1.8rem;
-            color: var(--text-primary);
-        }
+        .profile-name { font-size: 1.5rem; color: var(--text-primary); margin-bottom: 5px; font-family: 'Playfair Display', serif; }
+        .profile-role { font-size: 0.85rem; color: var(--color-primary); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; margin-bottom: 15px; }
+        .profile-bio { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 20px; font-style: italic; }
+        .profile-meta { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 20px; }
 
-        .profile-header-info p {
-            margin: 0;
-            color: var(--text-secondary);
-            font-size: 1rem;
-        }
+        .action-buttons { display: flex; flex-direction: column; gap: 10px; }
+        .btn-full { width: 100%; }
 
-        .badge-role {
-            display: inline-block;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            background-color: rgba(157, 176, 128, 0.15);
-            color: var(--color-primary);
-            margin-top: 10px;
-        }
+        .profile-content { display: flex; flex-direction: column; gap: 30px; }
 
-        /* Form Grid for Side-by-Side Inputs */
-        .form-grid {
+        .stats-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 20px;
         }
-        @media (max-width: 600px) {
-            .form-grid { grid-template-columns: 1fr; }
+        .stat-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
         }
+        .stat-number { font-size: 2rem; color: var(--color-primary); font-weight: 700; font-family: 'Inter', sans-serif; }
+        .stat-label { font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
 
-        .readonly-field {
-            background-color: var(--bg-main) !important;
-            color: var(--text-muted) !important;
-            cursor: not-allowed;
-            opacity: 0.8;
+        .section-title { font-size: 1.4rem; color: var(--text-primary); margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+
+        .skills-list { display: flex; flex-wrap: wrap; gap: 15px; }
+        .skill-badge {
+            background-color: var(--bg-main); border: 1px solid var(--border-color);
+            padding: 16px 20px; border-radius: 8px; flex: 1 1 calc(50% - 15px);
+            display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+        }
+        .skill-badge h4 { margin: 0 0 5px 0; color: var(--text-primary); font-size: 1.1rem; }
+        .skill-badge p { margin: 0; font-size: 0.85rem; color: var(--text-secondary); }
+        .skill-level { font-size: 0.75rem; color: var(--color-primary); font-weight: 600; display: block; }
+        .skill-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+
+        .review-card {
+            background-color: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 20px; margin-bottom: 15px;
+        }
+        .review-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .reviewer-name { font-weight: 600; color: var(--text-primary); }
+        .review-stars { color: var(--color-accent); font-size: 1.1rem; }
+        .review-comment { font-size: 0.95rem; color: var(--text-secondary); line-height: 1.5; font-style: italic; }
+        .review-date { font-size: 0.75rem; color: var(--text-muted); margin-top: 10px; display: block; }
+
+        .empty-state { color: var(--text-muted); font-size: 0.95rem; font-style: italic; padding: 20px; background: var(--bg-main); border-radius: 8px; border: 1px dashed var(--border-color); }
+
+        .modal-backdrop {
+            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
+            display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-box {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 24px; width: 100%; max-width: 440px;
+        }
+        .form-group { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+        .form-control {
+            width: 100%; padding: 10px 12px; border-radius: 8px;
+            border: 1px solid var(--border-color); background: var(--bg-main);
+            color: var(--text-primary); font-family: inherit; resize: vertical;
+        }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .qr-preview { width: 140px; height: 140px; object-fit: contain; border-radius: 8px; border: 1px solid var(--border-color); background: #fff; padding: 6px; margin-top: 8px; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+        @media (max-width: 900px) {
+            .profile-layout { grid-template-columns: 1fr; }
+            .profile-sidebar { position: static; }
+        }
+        @media (max-width: 640px) {
+            .two-col { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
 
     <div class="app-layout" id="appLayout">
-        
-        <!-- Main Content -->
         <main class="main-content" id="mainContent">
-            
-            <div class="profile-layout animate-fade">
-                
-                <!-- Header Profile Card -->
-                <div class="profile-header-card">
-                    <div class="profile-avatar-large" id="avatarInitial">U</div>
-                    <div class="profile-header-info">
-                        <h2 id="displayName">Loading...</h2>
-                        <p id="displayEmail">Loading...</p>
-                        <span class="badge-role" id="displayRole">USER</span>
+            <div id="alert-box"></div>
+
+            <div id="loadingState" style="text-align: center; padding: 50px; color: var(--text-muted);">
+                Loading profile...
+            </div>
+
+            <div id="profileContent" style="display: none;" class="animate-fade">
+                <div class="profile-layout">
+
+                    <!-- Left Sidebar -->
+                    <div class="profile-sidebar">
+                        <div class="profile-avatar-large" id="avatarInitial">U</div>
+                        <h2 class="profile-name" id="userName">User Name</h2>
+                        <div class="profile-role" id="userRole">Role</div>
+                        <p class="profile-bio" id="userBio">No bio provided.</p>
+                        <p class="profile-meta" id="memberSince">Member since: --</p>
+
+                        <div class="action-buttons" id="otherUserActions">
+                            <button type="button" onclick="messageUser()" class="btn btn-primary btn-full">Send Message</button>
+                            <button type="button" onclick="reportUser()" class="btn btn-outline btn-full" style="border-color: var(--color-accent); color: var(--color-accent);">Report User</button>
+                        </div>
+                    </div>
+
+                    <!-- Right Content -->
+                    <div class="profile-content">
+
+                        <!-- Stats -->
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <div class="stat-number" id="statTeacher">0</div>
+                                <div class="stat-label">Classes Taught</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" id="statLearner">0</div>
+                                <div class="stat-label">Classes Learned</div>
+                            </div>
+                        </div>
+
+                        <!-- Tutor Payment Details (UPI & QR Scanner) -->
+                        <div class="card" id="tutorPaymentSection" style="display: none;">
+                            <h3 style="margin: 0 0 6px;">Tutor Payment Details (UPI &amp; Scanner)</h3>
+                            <p style="margin: 0 0 14px; font-size: 0.88rem; color: var(--text-secondary);">
+                                Configure your UPI ID or QR scanner so learners can pay and submit UTR after a negotiation is AGREED.
+                            </p>
+
+                            <form id="tutorPaymentForm">
+                                <div class="two-col">
+                                    <div class="form-group" style="margin-top: 0;">
+                                        <label for="accountHolderName">Account Holder Name</label>
+                                        <input type="text" id="accountHolderName" class="form-control" placeholder="e.g., Riya Sharma">
+                                    </div>
+                                    <div class="form-group" style="margin-top: 0;">
+                                        <label for="upiId">UPI ID</label>
+                                        <input type="text" id="upiId" class="form-control" placeholder="e.g., riya@okaxis">
+                                    </div>
+                                </div>
+
+                                <div class="two-col">
+                                    <div class="form-group">
+                                        <label for="qrCodeUrl">QR Scanner Image URL / Path</label>
+                                        <input type="text" id="qrCodeUrl" class="form-control" placeholder="e.g., uploads/qr.png or https://..." oninput="syncQrPreview()">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="qrFileInput">Or Upload QR Scanner Image</label>
+                                        <input type="file" id="qrFileInput" class="form-control" accept="image/*" onchange="handleQrFileChange(event)">
+                                    </div>
+                                </div>
+
+                                <div id="qrPreviewWrap" style="display: none; margin-top: 10px;">
+                                    <div style="font-size: 0.82rem; color: var(--text-secondary);">Scanner Preview:</div>
+                                    <img id="qrPreviewImg" src="" alt="QR Scanner Preview" class="qr-preview" onerror="this.parentElement.style.display='none';">
+                                </div>
+
+                                <div style="margin-top: 16px;">
+                                    <button type="submit" id="saveTutorPayBtn" class="btn btn-primary">Save Payment Details</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Skills -->
+                        <div>
+                            <h3 class="section-title">Skills &amp; Expertise</h3>
+                            <div class="skills-list" id="skillsList">
+                                <!-- Rendered by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Reviews -->
+                        <div>
+                            <h3 class="section-title" id="reviewTitle">Reviews &amp; Feedback</h3>
+                            <div id="reviewsList">
+                                <!-- Rendered by JS -->
+                            </div>
+                        </div>
+
                     </div>
                 </div>
-
-                <!-- Edit Profile Form -->
-                <div class="card">
-                    <h2 style="margin-bottom: 25px;">Personal Information</h2>
-                    <div id="alert-box"></div>
-
-                    <form id="profileForm">
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label>Full Name</label>
-                                <input type="text" id="name" class="form-control" required>
-                            </div>
-                            <div class="form-group">
-                                <label>Email Address (Read-only)</label>
-                                <input type="email" id="email" class="form-control readonly-field" readonly>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Phone Number</label>
-                            <input type="text" id="phone" class="form-control" placeholder="e.g., 9876543210">
-                        </div>
-
-                        <div class="form-group">
-                            <label>Bio / About Me</label>
-                            <textarea id="bio" class="form-control" rows="4" placeholder="Tell us a bit about yourself..."></textarea>
-                        </div>
-
-                        <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
-                            <button type="submit" class="btn btn-primary" id="saveBtn">Save Changes</button>
-                        </div>
-                    </form>
-                </div>
-
             </div>
+
         </main>
     </div>
 
-    <!-- Scripts -->
+    <!-- Learning Request Modal -->
+    <div class="modal-backdrop" id="requestModal" onclick="if(event.target === this) closeRequestModal()">
+        <div class="modal-box">
+            <h3 style="margin: 0 0 6px;">Request Learning Session</h3>
+            <p id="requestModalSubtitle" style="margin: 0; font-size: 0.9rem; color: var(--text-secondary);"></p>
+            <form id="learningRequestForm">
+                <div class="form-group">
+                    <label for="requestMessage">Message for Teacher (optional)</label>
+                    <textarea id="requestMessage" class="form-control" rows="3" placeholder="Share your learning goals or preferred schedule..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" onclick="closeRequestModal()" class="btn btn-outline">Cancel</button>
+                    <button type="submit" id="submitRequestBtn" class="btn btn-primary">Send Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script src="js/theme.js"></script>
     <script src="js/api.js"></script>
     <script src="js/header.js"></script>
     <script>
-        if(!localStorage.getItem('token')) window.location.href = 'login.html';
+        if (!localStorage.getItem('token')) window.location.href = 'login.html';
+        renderSidebarAndHeader('profile', 'User Profile');
 
-        // Inject Sidebar & Top Header
-        renderSidebarAndHeader('profile', 'My Profile');
+        const urlParams = new URLSearchParams(window.location.search);
+        const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+        const currentUserId = currentUser?.id ?? currentUser?.userId ?? null;
+        const targetUserId = urlParams.get('id') || currentUserId;
 
-        // --- Profile Logic ---
-        let currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+        let currentProfile = null;
+        let selectedSkill = null;
 
-        function populateForm(user) {
-            document.getElementById('name').value = user.name || '';
-            document.getElementById('email').value = user.email || '';
-            document.getElementById('phone').value = user.phone || '';
-            document.getElementById('bio').value = user.bio || '';
-            
-            // Update Header Card
-            document.getElementById('displayName').textContent = user.name || 'User';
-            document.getElementById('displayEmail').textContent = user.email || '';
-            document.getElementById('displayRole').textContent = user.role || 'USER';
-            document.getElementById('avatarInitial').textContent = (user.name || 'U').charAt(0).toUpperCase();
+        if (!targetUserId) {
+            alert("No user ID provided.");
+            window.location.href = 'dashboard.html';
         }
 
-        async function loadProfile() {
-            try {
-                const res = await apiFetch('/api/users/me');
-                currentUser = res.data;
-                localStorage.setItem('user', JSON.stringify(currentUser));
-                populateForm(currentUser);
-            } catch (e) {
-                showAlert('alert-box', 'Failed to load profile details.');
+        function notify(msg, type = 'success') {
+            if (typeof showAlert === 'function') {
+                showAlert('alert-box', msg, type);
+            } else {
+                alert(msg);
             }
         }
 
-        document.getElementById('profileForm').addEventListener('submit', async (e) => {
+        function syncQrPreview() {
+            const url = (document.getElementById('qrCodeUrl').value || '').trim();
+            const wrap = document.getElementById('qrPreviewWrap');
+            const img = document.getElementById('qrPreviewImg');
+            if (!url) {
+                wrap.style.display = 'none';
+                img.src = '';
+                return;
+            }
+            img.src = url;
+            wrap.style.display = 'block';
+        }
+
+        function handleQrFileChange(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                document.getElementById('qrCodeUrl').value = reader.result || '';
+                syncQrPreview();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function loadTutorPaymentDetails() {
+            const section = document.getElementById('tutorPaymentSection');
+            const isOwnProfile = currentUserId !== null && Number(currentUserId) === Number(targetUserId);
+            if (!isOwnProfile) {
+                section.style.display = 'none';
+                return;
+            }
+
+            section.style.display = 'block';
+            try {
+                const res = await apiFetch(`/api/payments/tutor/${targetUserId}/details`);
+                const d = res?.data;
+                if (!d) {
+                    if (currentUser?.name) document.getElementById('accountHolderName').value = currentUser.name;
+                    return;
+                }
+                document.getElementById('accountHolderName').value = d.accountHolderName || d.account_holder_name || currentUser?.name || '';
+                document.getElementById('upiId').value = d.upiId || d.upi_id || '';
+                document.getElementById('qrCodeUrl').value = d.qrCodeUrl || d.qrImageUrl || d.scannerUrl || d.qrUrl || '';
+                syncQrPreview();
+            } catch (_) {
+                if (currentUser?.name) {
+                    document.getElementById('accountHolderName').value = currentUser.name;
+                }
+            }
+        }
+
+        document.getElementById('tutorPaymentForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const btn = document.getElementById('saveBtn');
-            btn.textContent = 'Saving...';
+            const btn = document.getElementById('saveTutorPayBtn');
             btn.disabled = true;
 
             const payload = {
-                name: document.getElementById('name').value,
-                phone: document.getElementById('phone').value,
-                bio: document.getElementById('bio').value
+                accountHolderName: document.getElementById('accountHolderName').value.trim(),
+                upiId: document.getElementById('upiId').value.trim(),
+                qrCodeUrl: document.getElementById('qrCodeUrl').value.trim()
             };
 
+            if (!payload.upiId && !payload.qrCodeUrl) {
+                notify('Please enter either a UPI ID or a QR scanner image/URL.', 'error');
+                btn.disabled = false;
+                return;
+            }
+
             try {
-                // Assuming PUT /api/users/me endpoint updates the profile
-                const res = await apiFetch('/api/users/me', 'PUT', payload);
-                
-                // Update local storage with the new data
-                currentUser = res.data || { ...currentUser, ...payload };
-                localStorage.setItem('user', JSON.stringify(currentUser));
-                
-                populateForm(currentUser);
-                showAlert('alert-box', 'Profile updated successfully!', 'success');
-                
-                // Re-render header to update the name if needed
-                // (Optional: You can leave it as the page usually refreshes on navigation)
+                await apiFetch('/api/payments/tutor/details', 'POST', payload);
+                notify('Tutor payment details saved successfully!', 'success');
+                await loadTutorPaymentDetails();
             } catch (err) {
-                showAlert('alert-box', err.message);
+                notify(err.message || 'Could not save payment details.', 'error');
             } finally {
-                btn.textContent = 'Save Changes';
                 btn.disabled = false;
             }
         });
 
-        // Initialize
-        if (currentUser.name) {
-            populateForm(currentUser);
-            // Still fetch fresh data in background to ensure it's up-to-date
-            loadProfile(); 
-        } else {
-            loadProfile();
+        async function loadPublicProfile() {
+            try {
+                const res = await apiFetch(`/api/users/${targetUserId}/public-profile`);
+                currentProfile = res.data;
+
+                document.getElementById('userName').textContent = currentProfile.name;
+                document.getElementById('avatarInitial').textContent = currentProfile.name.charAt(0).toUpperCase();
+                document.getElementById('userRole').textContent = currentProfile.role;
+                document.getElementById('userBio').textContent = currentProfile.bio || "No bio provided.";
+
+                if (currentProfile.createdAt) {
+                    const date = new Date(currentProfile.createdAt).toLocaleDateString("en-US", { year: 'numeric', month: 'long' });
+                    document.getElementById('memberSince').textContent = `Member since: ${date}`;
+                }
+
+                document.getElementById('statTeacher').textContent = currentProfile.completedSessionsAsTeacher || 0;
+                document.getElementById('statLearner').textContent = currentProfile.completedSessionsAsLearner || 0;
+
+                const isOwnProfile = currentUserId !== null && Number(currentUserId) === Number(targetUserId);
+                document.getElementById('otherUserActions').style.display = isOwnProfile ? 'none' : 'flex';
+
+                await loadTutorPaymentDetails();
+
+                const skillsContainer = document.getElementById('skillsList');
+                if (!currentProfile.skills || currentProfile.skills.length === 0) {
+                    skillsContainer.innerHTML = '<div class="empty-state">No skills listed yet.</div>';
+                } else {
+                    skillsContainer.innerHTML = currentProfile.skills.map(s => {
+                        const skillId = s.skillId ?? s.id;
+                        const rateText = (s.hourlyRate && s.roleType === 'TEACH')
+                            ? `<span class="skill-level">₹${s.hourlyRate}/hr • ${s.skillLevel || ''}</span>`
+                            : '';
+                        const canRequest = !isOwnProfile && s.roleType === 'TEACH' && skillId;
+                        const requestBtn = canRequest
+                            ? `<button type="button" class="btn btn-primary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="openRequestModal(${skillId}, '${String(s.skillName || '').replace(/'/g, "\\'")}')">Request to Learn</button>`
+                            : '';
+
+                        return `
+                            <div class="skill-badge">
+                                <div>
+                                    <h4>${s.skillName} <span style="font-size: 0.7rem; color: var(--text-muted);">(${s.roleType})</span></h4>
+                                    <p>${s.description || 'No description provided.'}</p>
+                                </div>
+                                <div class="skill-footer">
+                                    <div>${rateText}</div>
+                                    <div>${requestBtn}</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+
+                const reviewsContainer = document.getElementById('reviewsList');
+                document.getElementById('reviewTitle').textContent = `Reviews & Feedback (${currentProfile.totalReviews})`;
+
+                if (!currentProfile.recentReviews || currentProfile.recentReviews.length === 0) {
+                    reviewsContainer.innerHTML = '<div class="empty-state">No reviews received yet.</div>';
+                } else {
+                    reviewsContainer.innerHTML = currentProfile.recentReviews.map(r => `
+                        <div class="review-card">
+                            <div class="review-header">
+                                <span class="reviewer-name">${r.reviewerName}</span>
+                                <span class="review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+                            </div>
+                            <p class="review-comment">"${r.comment || 'No written feedback.'}"</p>
+                            <span class="review-date">${new Date(r.createdAt).toLocaleDateString()}</span>
+                        </div>
+                    `).join('');
+                }
+
+                document.getElementById('loadingState').style.display = 'none';
+                document.getElementById('profileContent').style.display = 'block';
+
+            } catch (e) {
+                document.getElementById('loadingState').textContent = "Failed to load profile: " + e.message;
+            }
         }
+
+        function openRequestModal(skillId, skillName) {
+            selectedSkill = { skillId, skillName };
+            document.getElementById('requestModalSubtitle').textContent =
+                `Send a request to ${currentProfile?.name || 'Teacher'} for ${skillName}.`;
+            document.getElementById('requestMessage').value = '';
+            document.getElementById('requestModal').classList.add('open');
+            document.getElementById('requestMessage').focus();
+        }
+
+        function closeRequestModal() {
+            selectedSkill = null;
+            document.getElementById('requestModal').classList.remove('open');
+        }
+
+        document.getElementById('learningRequestForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            if (!selectedSkill) return;
+
+            const skillId = Number(selectedSkill.skillId);
+            const skillName = selectedSkill.skillName;
+            const btn = document.getElementById('submitRequestBtn');
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+
+            try {
+                const msg = document.getElementById('requestMessage').value.trim();
+                await apiFetch('/api/learning-requests', 'POST', {
+                    teacherId: Number(targetUserId),
+                    skillId: skillId,
+                    message: msg || null
+                });
+
+                closeRequestModal();
+                notify(`Learning request sent for ${skillName}! Check Requests -> Sent.`, 'success');
+            } catch (err) {
+                alert(err.message || 'Failed to send learning request.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Send Request';
+            }
+        });
+
+        function messageUser() {
+            window.location.href = `chat.html?userId=${targetUserId}`;
+        }
+
+        function reportUser() {
+            const reason = prompt("Why are you reporting this user? (e.g., inappropriate behavior, spam)");
+            if (reason && reason.trim() !== "") {
+                apiFetch('/api/reports', 'POST', {
+                    reportedEntityType: 'USER',
+                    reportedEntityId: parseInt(targetUserId),
+                    reason: reason
+                }).then(() => {
+                    alert("User reported successfully.");
+                }).catch(e => {
+                    alert("Failed to report: " + e.message);
+                });
+            }
+        }
+
+        loadPublicProfile();
     </script>
 </body>
 </html>
