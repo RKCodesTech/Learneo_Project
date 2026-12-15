@@ -75,4 +75,14 @@ public class NotificationRepository {
         String sql = "UPDATE notifications SET is_read = TRUE WHERE user_id = ? AND is_read = FALSE";
         return jdbcTemplate.update(sql, userId) > 0;
     }
+
+    public boolean deleteById(Long id, Long userId) {
+        String sql = "DELETE FROM notifications WHERE id = ? AND user_id = ?";
+        return jdbcTemplate.update(sql, id, userId) > 0;
+    }
+
+    public int deleteAllByUserId(Long userId) {
+        String sql = "DELETE FROM notifications WHERE user_id = ?";
+        return jdbcTemplate.update(sql, userId);
+    }
 }

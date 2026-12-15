@@ -49,6 +49,14 @@ public class NotificationService {
         repo.markAllAsRead(userId);
     }
 
+    public void deleteNotification(Long userId, Long id) {
+        repo.deleteById(id, userId);
+    }
+
+    public void clearAll(Long userId) {
+        repo.deleteAllByUserId(userId);
+    }
+
     private NotificationResponse toResponse(Notification n) {
         NotificationResponse res = new NotificationResponse();
         res.setId(n.getId());
