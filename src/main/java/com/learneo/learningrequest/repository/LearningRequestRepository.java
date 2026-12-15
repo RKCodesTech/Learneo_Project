@@ -21,8 +21,6 @@ public class LearningRequestRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    // ==================== RowMapper ====================
-
     private static final RowMapper<LearningRequest> LEARNING_REQUEST_ROW_MAPPER = (rs, rowNum) -> {
         LearningRequest lr = new LearningRequest();
         lr.setId(rs.getLong("id"));
@@ -31,21 +29,13 @@ public class LearningRequestRepository {
         lr.setSkillId(rs.getLong("skill_id"));
         lr.setStatus(rs.getString("status"));
         lr.setMessage(rs.getString("message"));
-        lr.setCreatedAt(rs.getTimestamp("created_at") != null
-                ? rs.getTimestamp("created_at").toLocalDateTime()
-                : null);
-        lr.setUpdatedAt(rs.getTimestamp("updated_at") != null
-                ? rs.getTimestamp("updated_at").toLocalDateTime()
-                : null);
         return lr;
     };
 
-    // ==================== Insert ====================
-
     public Long insert(LearningRequest learningRequest) {
         String sql = "INSERT INTO learning_requests " +
-                "(requester_id, teacher_id, skill_id, status, message, created_at, updated_at) " +
-                "VALUES (?, ?, ?, ?, ?, NOW(), NOW())";
+                "(requester_id, teacher_id, skill_id, status, message) " +
+                "VALUES (?, ?, ?, ?, ?)";
 
         KeyHolder keyHolder = new GeneratedKeyHolder();
 
@@ -66,45 +56,31 @@ public class LearningRequestRepository {
         return key.longValue();
     }
 
-    // ==================== Read — single ====================
-
     public Optional<LearningRequest> findById(Long id) {
-        String sql = "SELECT id, requester_id, teacher_id, skill_id, status, message, " +
-                "created_at, updated_at FROM learning_requests WHERE id = ?";
+        String sql = "SELECT id, requester_id, teacher_id, skill_id, status, message " +
+                "FROM learning_requests WHERE id = ?";
         List<LearningRequest> results = jdbcTemplate.query(sql, LEARNING_REQUEST_ROW_MAPPER, id);
         return results.stream().findFirst();
     }
 
-    // ==================== Read — lists ====================
-
     public List<LearningRequest> findByRequesterId(Long requesterId) {
-        String sql = "SELECT id, requester_id, teacher_id, skill_id, status, message, " +
-                "created_at, updated_at FROM learning_requests " +
-                "WHERE requester_id = ? ORDER BY created_at DESC";
+        String sql = "SELECT id, requester_id, teacher_id, skill_id, status, message " +
+                "FROM learning_requests WHERE requester_id = ? ORDER BY id DESC";
         return jdbcTemplate.query(sql, LEARNING_REQUEST_ROW_MAPPER, requesterId);
     }
 
     public List<LearningRequest> findByTeacherId(Long teacherId) {
-        String sql = "SELECT id, requester_id, teacher_id, skill_id, status, message, " +
-                "created_at, updated_at FROM learning_requests " +
-                "WHERE teacher_id = ? ORDER BY created_at DESC";
+        String sql = "SELECT id, requester_id, teacher_id, skill_id, status, message " +
+                "FROM learning_requests WHERE teacher_id = ? ORDER BY id DESC";
         return jdbcTemplate.query(sql, LEARNING_REQUEST_ROW_MAPPER, teacherId);
     }
 
-    // ==================== Update — status transition ====================
-
-    /**
-     * Race-safe status transition. Only updates rows currently in PENDING.
-     * Returns true if exactly one row was updated.
-     */
     public boolean updateStatus(Long id, String newStatus) {
-        String sql = "UPDATE learning_requests SET status = ?, updated_at = NOW() " +
+        String sql = "UPDATE learning_requests SET status = ? " +
                 "WHERE id = ? AND status = 'PENDING'";
         int rows = jdbcTemplate.update(sql, newStatus, id);
         return rows > 0;
     }
-
-    // ==================== Duplicate check ====================
 
     public boolean existsPending(Long requesterId, Long teacherId, Long skillId) {
         String sql = "SELECT COUNT(*) FROM learning_requests " +

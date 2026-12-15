@@ -7,6 +7,7 @@ import com.learneo.learningrequest.entity.LearningRequest;
 import com.learneo.learningrequest.repository.LearningRequestRepository;
 import com.learneo.negotiation.entity.Negotiation;
 import com.learneo.negotiation.repository.NegotiationRepository;
+import com.learneo.notification.service.NotificationService;
 import com.learneo.review.dto.ReviewCreateRequest;
 import com.learneo.review.dto.ReviewResponse;
 import com.learneo.review.entity.Review;
@@ -15,6 +16,7 @@ import com.learneo.session.entity.Session;
 import com.learneo.session.repository.SessionRepository;
 import com.learneo.user.entity.User;
 import com.learneo.user.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +31,9 @@ public class ReviewService {
     private final NegotiationRepository negotiationRepository;
     private final LearningRequestRepository learningRequestRepository;
     private final UserService userService;
+
+    @Autowired(required = false)
+    private NotificationService notificationService;
 
     public ReviewService(ReviewRepository reviewRepository,
                          SessionRepository sessionRepository,
@@ -76,7 +81,19 @@ public class ReviewService {
         Long id = reviewRepository.insert(review);
         review.setId(id);
 
-        return toResponse(review);
+        ReviewResponse response = toResponse(review);
+
+        if (notificationService != null && revieweeId != null) {
+            String msg = response.getReviewerName() + " left you a " + request.getRating() + "-star review for session #" + session.getId();
+            notificationService.createNotification(
+                    revieweeId,
+                    "REVIEW_RECEIVED",
+                    msg,
+                    session.getId()
+            );
+        }
+
+        return response;
     }
 
     public List<ReviewResponse> getReviewsForUser(Long userId) {

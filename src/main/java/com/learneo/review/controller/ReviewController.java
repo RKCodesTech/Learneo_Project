@@ -38,7 +38,7 @@ public class ReviewController {
 
     @GetMapping("/user/{userId}")
     public ResponseEntity<ApiResponse<List<ReviewResponse>>> getReviewsForUser(
-            @PathVariable Long userId) {
+            @PathVariable("userId") Long userId) {
         List<ReviewResponse> response = reviewService.getReviewsForUser(userId);
         return ResponseEntity.ok(ApiResponse.success("Reviews fetched successfully", response));
     }

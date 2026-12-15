@@ -69,7 +69,7 @@ public class LearningRequestController {
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<LearningRequestResponse>> getById(
             Authentication authentication,
-            @PathVariable Long id) {
+            @PathVariable("id") Long id) {
 
         Long currentUserId = currentUserId(authentication);
         LearningRequestResponse response = learningRequestService.getById(id, currentUserId);
@@ -83,7 +83,7 @@ public class LearningRequestController {
     @PutMapping("/{id}/accept")
     public ResponseEntity<ApiResponse<LearningRequestResponse>> accept(
             Authentication authentication,
-            @PathVariable Long id) {
+            @PathVariable("id") Long id) {
 
         Long teacherId = currentUserId(authentication);
         LearningRequestResponse response = learningRequestService.accept(teacherId, id);
@@ -95,7 +95,7 @@ public class LearningRequestController {
     @PutMapping("/{id}/reject")
     public ResponseEntity<ApiResponse<LearningRequestResponse>> reject(
             Authentication authentication,
-            @PathVariable Long id) {
+            @PathVariable("id") Long id) {
 
         Long teacherId = currentUserId(authentication);
         LearningRequestResponse response = learningRequestService.reject(teacherId, id);
@@ -107,7 +107,7 @@ public class LearningRequestController {
     @PutMapping("/{id}/cancel")
     public ResponseEntity<ApiResponse<LearningRequestResponse>> cancel(
             Authentication authentication,
-            @PathVariable Long id) {
+            @PathVariable("id") Long id) {
 
         Long requesterId = currentUserId(authentication);
         LearningRequestResponse response = learningRequestService.cancel(requesterId, id);

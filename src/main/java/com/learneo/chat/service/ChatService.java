@@ -53,13 +53,13 @@ public class ChatService {
 
         // 1. Send Real-time Chat Message
         messagingTemplate.convertAndSend("/topic/user/" + request.getReceiverId(), response);
-        
+
         // 2. Send Notification
         notificationService.createNotification(
-            request.getReceiverId(), 
-            "CHAT_MESSAGE", 
-            "You received a new message.", 
-            id
+                request.getReceiverId(),
+                "CHAT_MESSAGE",
+                "You received a new message.",
+                id
         );
 
         return response;
@@ -67,7 +67,7 @@ public class ChatService {
 
     public List<ChatMessageResponse> getConversation(Long currentUserId, Long otherUserId) {
         List<ChatMessage> messages = chatRepository.findConversation(currentUserId, otherUserId);
-        
+
         // Mark incoming as seen
         chatRepository.markConversationAsSeen(otherUserId, currentUserId);
 
@@ -81,9 +81,8 @@ public class ChatService {
     @Transactional
     public ChatMessageResponse editMessage(Long currentUserId, Long messageId, String newContent) {
         boolean success = chatRepository.editMessage(messageId, newContent, currentUserId);
-        if(!success) throw new UnauthorizedException("Cannot edit this message");
-        
-        // Since we don't have findById in repo, let's just return a dummy response to trigger a reload
+        if (!success) throw new UnauthorizedException("Cannot edit this message");
+
         ChatMessageResponse res = new ChatMessageResponse();
         res.setId(messageId);
         res.setContent(newContent);
@@ -93,7 +92,12 @@ public class ChatService {
     @Transactional
     public void deleteMessage(Long currentUserId, Long messageId) {
         boolean success = chatRepository.deleteMessage(messageId, currentUserId);
-        if(!success) throw new UnauthorizedException("Cannot unsend this message");
+        if (!success) throw new UnauthorizedException("Cannot unsend this message");
+    }
+
+    @Transactional
+    public void clearConversation(Long currentUserId, Long otherUserId) {
+        chatRepository.clearConversation(currentUserId, otherUserId);
     }
 
     private ChatMessageResponse toResponse(ChatMessage m) {
