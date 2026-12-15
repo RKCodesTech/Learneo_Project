@@ -73,4 +73,10 @@ public class ChatRepository {
         String sql = "UPDATE chat_messages SET is_deleted = TRUE, content = 'This message was unsent' WHERE id = ? AND sender_id = ?";
         return jdbcTemplate.update(sql, messageId, senderId) > 0;
     }
+
+    public int clearConversation(Long userId1, Long userId2) {
+        String sql = "DELETE FROM chat_messages " +
+                "WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)";
+        return jdbcTemplate.update(sql, userId1, userId2, userId2, userId1);
+    }
 }
