@@ -22,8 +22,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class SessionService {
@@ -33,6 +36,9 @@ public class SessionService {
     private static final String SESSION_SCHEDULED = "SCHEDULED";
     private static final String SESSION_COMPLETED = "COMPLETED";
     private static final String SESSION_CANCELLED = "CANCELLED";
+
+    private static final DateTimeFormatter SCHEDULE_FORMATTER =
+            DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.ENGLISH);
 
     private final SessionRepository sessionRepository;
     private final NegotiationRepository negotiationRepository;
@@ -96,15 +102,19 @@ public class SessionService {
         Long id = sessionRepository.insert(session);
         session.setId(id);
 
+        SessionResponse response = toResponse(session, negotiation, lr);
         Long recipientId = lr.getRequesterId().equals(currentUserId) ? lr.getTeacherId() : lr.getRequesterId();
+        String actorName = userService.findEntityById(currentUserId).getName();
+        String timeText = formatSchedule(session.getScheduledAt());
+
         createNotificationSafe(
                 recipientId,
                 "SESSION_SCHEDULED",
-                "Session #" + id + " has been scheduled for negotiation #" + negotiation.getId(),
+                actorName + " scheduled your " + response.getSkillName() + " session" + timeText + ".",
                 id
         );
 
-        return toResponse(session, negotiation, lr);
+        return response;
     }
 
     public List<SessionResponse> getMySessions(Long currentUserId) {
@@ -153,7 +163,18 @@ public class SessionService {
         }
 
         session.setStatus(SESSION_COMPLETED);
-        return toResponse(session, neg, lr);
+        SessionResponse response = toResponse(session, neg, lr);
+
+        Long recipientId = lr.getRequesterId().equals(currentUserId) ? lr.getTeacherId() : lr.getRequesterId();
+        String actorName = userService.findEntityById(currentUserId).getName();
+        createNotificationSafe(
+                recipientId,
+                "SESSION_COMPLETED",
+                actorName + " marked your " + response.getSkillName() + " session as completed.",
+                sessionId
+        );
+
+        return response;
     }
 
     @Transactional
@@ -177,7 +198,23 @@ public class SessionService {
         }
 
         session.setStatus(SESSION_CANCELLED);
-        return toResponse(session, neg, lr);
+        SessionResponse response = toResponse(session, neg, lr);
+
+        Long recipientId = lr.getRequesterId().equals(currentUserId) ? lr.getTeacherId() : lr.getRequesterId();
+        String actorName = userService.findEntityById(currentUserId).getName();
+        createNotificationSafe(
+                recipientId,
+                "SESSION_CANCELLED",
+                actorName + " cancelled your " + response.getSkillName() + " session.",
+                sessionId
+        );
+
+        return response;
+    }
+
+    private String formatSchedule(LocalDateTime dt) {
+        if (dt == null) return "";
+        return " for " + dt.format(SCHEDULE_FORMATTER);
     }
 
     private void validateParticipant(LearningRequest lr, Long currentUserId) {
