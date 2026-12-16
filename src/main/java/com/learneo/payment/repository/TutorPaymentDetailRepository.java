@@ -22,15 +22,25 @@ public class TutorPaymentDetailRepository {
         d.setUserId(rs.getLong("user_id"));
         d.setUpiId(rs.getString("upi_id"));
         d.setAccountHolderName(rs.getString("account_holder_name"));
+        d.setQrCodeUrl(rs.getString("qr_code_url"));
         d.setUpdatedAt(rs.getTimestamp("updated_at") != null ? rs.getTimestamp("updated_at").toLocalDateTime() : null);
         return d;
     };
 
     public void saveOrUpdate(TutorPaymentDetail detail) {
-        String sql = "INSERT INTO tutor_payment_details (user_id, upi_id, account_holder_name, updated_at) " +
-                "VALUES (?, ?, ?, NOW()) " +
-                "ON DUPLICATE KEY UPDATE upi_id = ?, account_holder_name = ?, updated_at = NOW()";
-        jdbcTemplate.update(sql, detail.getUserId(), detail.getUpiId(), detail.getAccountHolderName(), detail.getUpiId(), detail.getAccountHolderName());
+        String sql = "INSERT INTO tutor_payment_details (user_id, upi_id, account_holder_name, qr_code_url, updated_at) " +
+                "VALUES (?, ?, ?, ?, NOW()) " +
+                "ON DUPLICATE KEY UPDATE upi_id = ?, account_holder_name = ?, qr_code_url = ?, updated_at = NOW()";
+        jdbcTemplate.update(
+                sql,
+                detail.getUserId(),
+                detail.getUpiId(),
+                detail.getAccountHolderName(),
+                detail.getQrCodeUrl(),
+                detail.getUpiId(),
+                detail.getAccountHolderName(),
+                detail.getQrCodeUrl()
+        );
     }
 
     public Optional<TutorPaymentDetail> findByUserId(Long userId) {

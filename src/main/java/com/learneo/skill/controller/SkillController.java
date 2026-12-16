@@ -58,7 +58,7 @@ public class SkillController {
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<SkillResponse>> getSkillById(
-            @PathVariable Long id) {
+            @PathVariable("id") Long id) {
 
         SkillResponse response = skillService.getSkillById(id);
 
@@ -71,7 +71,7 @@ public class SkillController {
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<SkillResponse>> updateSkill(
             Authentication authentication,
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @Valid @RequestBody SkillRequest request) {
 
         Long userId = currentUserId(authentication);
@@ -86,7 +86,7 @@ public class SkillController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deactivateSkill(
             Authentication authentication,
-            @PathVariable Long id) {
+            @PathVariable("id") Long id) {
 
         Long userId = currentUserId(authentication);
         skillService.deactivateSkill(userId, id);
@@ -99,7 +99,7 @@ public class SkillController {
 
     @GetMapping("/{skillId}/teachers")
     public ResponseEntity<ApiResponse<List<SkillResponse>>> getTeachersForSkill(
-            @PathVariable Long skillId) {
+            @PathVariable("skillId") Long skillId) {
 
         List<SkillResponse> teachers = skillService.getTeachersForSkill(skillId);
 
@@ -109,7 +109,7 @@ public class SkillController {
 
     @GetMapping("/{skillId}/learners")
     public ResponseEntity<ApiResponse<List<SkillResponse>>> getLearnersForSkill(
-            @PathVariable Long skillId) {
+            @PathVariable("skillId") Long skillId) {
 
         List<SkillResponse> learners = skillService.getLearnersForSkill(skillId);
 

@@ -36,16 +36,16 @@ public class UserController {
         return ResponseEntity.ok(ApiResponse.success("Profile updated successfully", response));
     }
 
-    // 3. Get Basic Public Profile (Old method - if used anywhere)
+    // 3. Get Basic Public Profile
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<UserResponse>> getBasicPublicProfile(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<UserResponse>> getBasicPublicProfile(@PathVariable("id") Long id) {
         UserResponse response = userService.getBasicPublicProfile(id);
         return ResponseEntity.ok(ApiResponse.success("Basic profile fetched", response));
     }
 
-    // 4. Get Detailed Public Profile (Naya method - with stats & reviews)
+    // 4. Get Detailed Public Profile (with stats & reviews)
     @GetMapping("/{id}/public-profile")
-    public ResponseEntity<ApiResponse<PublicProfileResponse>> getDetailedPublicProfile(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<PublicProfileResponse>> getDetailedPublicProfile(@PathVariable("id") Long id) {
         PublicProfileResponse response = userService.getDetailedPublicProfile(id);
         return ResponseEntity.ok(ApiResponse.success("Public profile fetched successfully", response));
     }
