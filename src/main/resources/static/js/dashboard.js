@@ -15,12 +15,12 @@ function renderTabContent() {
     const grid = document.getElementById('recGrid');
     const emptyMsg = document.getElementById('emptyMsg');
     const data = currentTab === 'tutors' ? tutorsData : learnersData;
-    
+
     // Empty State Handling
-    if(!data || data.length === 0) {
+    if (!data || data.length === 0) {
         grid.innerHTML = '';
-        emptyMsg.innerHTML = currentTab === 'tutors' 
-            ? "We couldn't find any tutors matching your skills yet. Try adding more skills you want to learn." 
+        emptyMsg.innerHTML = currentTab === 'tutors'
+            ? "We couldn't find any tutors matching your skills yet. Try adding more skills you want to learn."
             : "We couldn't find any learners matching the skills you teach yet.";
         emptyMsg.style.display = 'block';
         document.getElementById('viewMoreBtn').style.display = 'none';
@@ -29,7 +29,7 @@ function renderTabContent() {
 
     emptyMsg.style.display = 'none';
     grid.innerHTML = data.slice(0, 2).map(u => createRecCard(u, currentTab)).join('');
-    
+
     const btn = document.getElementById('viewMoreBtn');
     if (data.length > 2) {
         btn.style.display = 'inline-block';
@@ -45,8 +45,8 @@ function viewMore() {
     const grid = document.getElementById('recGrid');
     const btn = document.getElementById('viewMoreBtn');
     const data = currentTab === 'tutors' ? tutorsData : learnersData;
-    
-    if(btn.dataset.expanded === 'true') {
+
+    if (btn.dataset.expanded === 'true') {
         grid.innerHTML = data.slice(0, 2).map(u => createRecCard(u, currentTab)).join('');
         btn.textContent = 'View More';
         btn.dataset.expanded = 'false';
@@ -57,21 +57,20 @@ function viewMore() {
     }
 }
 
-// --- Card Template (FIXED) ---
+// --- Card Template ---
 function createRecCard(user, type) {
     const name = user.userName || 'Learneo User';
     const initial = name.charAt(0).toUpperCase();
-    
-    const avatar = user.userProfilePhoto 
-        ? `<img src="${user.userProfilePhoto}" alt="${name}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">` 
-        : initial;
-    
-    let details = [];
-    if(user.skillName) details.push(user.skillName);
-    if(type === 'tutors' && user.hourlyRate) details.push(`₹${user.hourlyRate}/hr`);
-    if(user.preferredMode) details.push(user.preferredMode);
 
-    // Using safe single quotes inside the onclick attribute
+    const avatar = user.userProfilePhoto
+        ? `<img src="${user.userProfilePhoto}" alt="${name}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`
+        : initial;
+
+    let details = [];
+    if (user.skillName) details.push(user.skillName);
+    if (type === 'tutors' && user.hourlyRate) details.push(`₹${user.hourlyRate}/hr`);
+    if (user.preferredMode) details.push(user.preferredMode);
+
     return `
         <div class="rec-card" style="cursor: pointer; display: flex; flex-direction: column;" onclick="window.location.href='public-profile.html?id=${user.userId}'">
             <div style="display: flex; align-items: flex-start; gap: 15px; width: 100%;">
@@ -96,7 +95,7 @@ async function loadRecommendations() {
         const mySkillsRes = await apiFetch('/api/skills/me');
         const mySkills = mySkillsRes.data || [];
 
-        if(mySkills.length === 0) {
+        if (mySkills.length === 0) {
             renderTabContent();
             return;
         }
@@ -105,60 +104,36 @@ async function loadRecommendations() {
         const teachSkills = mySkills.filter(s => s.roleType === 'TEACH');
 
         // Fetch Tutors
-        if(learnSkills.length > 0) {
+        if (learnSkills.length > 0) {
             const promises = learnSkills.map(s => apiFetch(`/api/skills/${s.skillId}/teachers`));
             const results = await Promise.all(promises);
             const allTeachers = results.flatMap(r => r.data || []);
-            
+
             tutorsData = Array.from(new Map(
                 allTeachers
-                .filter(u => u.userId !== currentUser.id) 
-                .map(u => [u.userId, u])
+                    .filter(u => u.userId !== currentUser.id)
+                    .map(u => [u.userId, u])
             ).values());
         }
 
         // Fetch Learners
-        if(teachSkills.length > 0) {
+        if (teachSkills.length > 0) {
             const promises = teachSkills.map(s => apiFetch(`/api/skills/${s.skillId}/learners`));
             const results = await Promise.all(promises);
             const allLearners = results.flatMap(r => r.data || []);
-            
+
             learnersData = Array.from(new Map(
                 allLearners
-                .filter(u => u.userId !== currentUser.id)
-                .map(u => [u.userId, u])
+                    .filter(u => u.userId !== currentUser.id)
+                    .map(u => [u.userId, u])
             ).values());
         }
 
         renderTabContent();
-    } catch(e) {
+    } catch (e) {
         console.error('Failed to load recommendations', e);
-    }
-}
-
-// --- Fetch Recent Activity ---
-async function loadActivity() {
-    try {
-        const res = await apiFetch('/api/notifications');
-        const notifs = (res.data || []).slice(0, 5); 
-        const container = document.getElementById('activityList');
-        
-        if(notifs.length === 0) {
-            container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem;">No recent activity.</p>';
-            return;
-        }
-
-        container.innerHTML = notifs.map(n => `
-            <div class="activity-card">
-                <div class="activity-time">${new Date(n.createdAt).toLocaleDateString()}</div>
-                <div class="activity-text">${n.message}</div>
-            </div>
-        `).join('');
-    } catch(e) {
-        console.error("Failed to load activity", e);
     }
 }
 
 // Init
 loadRecommendations();
-loadActivity();
