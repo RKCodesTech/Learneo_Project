@@ -20,6 +20,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -107,15 +108,18 @@ public class NegotiationService {
         Long newId = offerRepository.insert(offer);
         offer.setId(newId);
 
+        NegotiationOfferResponse response = toOfferResponse(offer);
+        String skillName = resolveSkillName(lr.getSkillId());
         Long recipientId = getOtherParticipantId(lr, currentUserId);
+
         createNotificationSafe(
                 recipientId,
                 "NEGOTIATION_OFFER",
-                "New offer of ₹" + offer.getOfferedPrice() + " received in negotiation #" + negotiationId,
+                response.getSenderName() + " sent an offer of ₹" + formatAmount(offer.getOfferedPrice()) + " for " + skillName + ".",
                 negotiationId
         );
 
-        return toOfferResponse(offer);
+        return response;
     }
 
     @Transactional
@@ -142,15 +146,18 @@ public class NegotiationService {
         negotiation.setAgreedPrice(latestOffer.getOfferedPrice());
         negotiation.setAgreedSchedule(latestOffer.getProposedSchedule());
 
+        NegotiationResponse response = toNegotiationResponse(negotiation, lr);
+        String actorName = userService.findEntityById(currentUserId).getName();
         Long recipientId = getOtherParticipantId(lr, currentUserId);
+
         createNotificationSafe(
                 recipientId,
                 "NEGOTIATION_AGREED",
-                "Offer of ₹" + latestOffer.getOfferedPrice() + " accepted for negotiation #" + negotiationId,
+                actorName + " accepted the ₹" + formatAmount(latestOffer.getOfferedPrice()) + " offer for " + response.getSkillName() + ".",
                 negotiationId
         );
 
-        return toNegotiationResponse(negotiation, lr);
+        return response;
     }
 
     @Transactional
@@ -168,15 +175,18 @@ public class NegotiationService {
 
         negotiation.setStatus(STATUS_CANCELLED);
 
+        NegotiationResponse response = toNegotiationResponse(negotiation, lr);
+        String actorName = userService.findEntityById(currentUserId).getName();
         Long recipientId = getOtherParticipantId(lr, currentUserId);
+
         createNotificationSafe(
                 recipientId,
                 "NEGOTIATION_CANCELLED",
-                "Negotiation #" + negotiationId + " was cancelled",
+                actorName + " cancelled the negotiation for " + response.getSkillName() + ".",
                 negotiationId
         );
 
-        return toNegotiationResponse(negotiation, lr);
+        return response;
     }
 
     public NegotiationResponse getNegotiationById(Long currentUserId, Long negotiationId) {
@@ -213,6 +223,18 @@ public class NegotiationService {
             out.add(toOfferResponse(offer));
         }
         return out;
+    }
+
+    private String resolveSkillName(Long skillId) {
+        if (skillId == null) return "your session";
+        return skillRepository.findSkillById(skillId)
+                .map(Skill::getName)
+                .orElse("your session");
+    }
+
+    private String formatAmount(BigDecimal amount) {
+        if (amount == null) return "0";
+        return amount.stripTrailingZeros().toPlainString();
     }
 
     private Negotiation getValidNegotiation(Long negotiationId) {
