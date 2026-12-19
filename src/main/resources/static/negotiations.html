@@ -150,6 +150,24 @@
         </div>
     </div>
 
+    <!-- Reject Payment Reason Modal -->
+    <div id="rejectPaymentModal" class="confirm-backdrop" aria-hidden="true">
+        <div class="confirm-box">
+            <h3 style="margin: 0 0 8px 0;">Reject Payment</h3>
+            <p style="margin: 0 0 12px 0; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5;">
+                Provide a reason so the learner can verify and resubmit a valid UTR reference.
+            </p>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="rejectReasonInput">Reason (optional)</label>
+                <input type="text" id="rejectReasonInput" class="form-control" placeholder="e.g., UTR not received in bank/UPI statement">
+            </div>
+            <div class="confirm-actions">
+                <button type="button" id="rejectModalCancel" class="btn btn-outline" style="padding: 7px 14px; font-size: 0.85rem;">Cancel</button>
+                <button type="button" id="rejectModalConfirm" class="btn btn-primary" style="padding: 7px 14px; font-size: 0.85rem;">Reject Payment</button>
+            </div>
+        </div>
+    </div>
+
     <script src="js/theme.js"></script>
     <script src="js/api.js"></script>
     <script src="js/header.js"></script>
@@ -167,6 +185,7 @@
         let currentPaymentData = null;
         let currentTutorPaymentDetails = null;
         let confirmResolver = null;
+        let rejectPaymentId = null;
 
         function notifyUser(message, type = 'danger') {
             if (typeof showAlert === 'function') {
@@ -202,6 +221,42 @@
         document.getElementById('uiConfirmOk').addEventListener('click', () => closeConfirmModal(true));
         document.getElementById('uiConfirmModal').addEventListener('click', function (e) {
             if (e.target === this) closeConfirmModal(false);
+        });
+
+        function openRejectPaymentModal(paymentId) {
+            rejectPaymentId = paymentId;
+            const input = document.getElementById('rejectReasonInput');
+            if (input) input.value = '';
+            const modal = document.getElementById('rejectPaymentModal');
+            modal.classList.add('active');
+            modal.setAttribute('aria-hidden', 'false');
+            setTimeout(() => input?.focus(), 50);
+        }
+
+        function closeRejectPaymentModal() {
+            rejectPaymentId = null;
+            const modal = document.getElementById('rejectPaymentModal');
+            modal.classList.remove('active');
+            modal.setAttribute('aria-hidden', 'true');
+        }
+
+        document.getElementById('rejectModalCancel').addEventListener('click', closeRejectPaymentModal);
+        document.getElementById('rejectPaymentModal').addEventListener('click', function (e) {
+            if (e.target === this) closeRejectPaymentModal();
+        });
+        document.getElementById('rejectModalConfirm').addEventListener('click', async () => {
+            if (!rejectPaymentId) return;
+            const paymentId = rejectPaymentId;
+            const reason = (document.getElementById('rejectReasonInput')?.value || '').trim();
+            closeRejectPaymentModal();
+
+            try {
+                await apiFetch(`/api/payments/${paymentId}/reject`, 'POST', { reason });
+                notifyUser('Payment rejected. The learner has been notified to resubmit.', 'success');
+                await loadNegotiation();
+            } catch (e) {
+                notifyUser(e.message);
+            }
         });
 
         if (!negId) {
@@ -340,7 +395,7 @@
             if (payment && payment.paymentMethod) {
                 methodSelect.value = payment.paymentMethod;
             }
-            if (payment && payment.utrReference && !utrInput.value) {
+            if (payment && payment.status === 'PENDING' && payment.utrReference && !utrInput.value) {
                 utrInput.value = payment.utrReference;
             }
 
@@ -382,6 +437,7 @@
             if (payment && payment.status === 'PENDING_VERIFICATION' && (isTeacher || !isRequester)) {
                 return `
                     <button type="button" onclick="verifyPaymentAndCreateSession(${payment.id})" class="btn btn-primary" style="padding: 8px 14px; font-size: 0.85rem;">Verify Payment &amp; Schedule</button>
+                    <button type="button" onclick="openRejectPaymentModal(${payment.id})" class="btn btn-outline" style="padding: 8px 14px; font-size: 0.85rem;">Reject Payment</button>
                     <a href="sessions.html" class="btn btn-outline" style="padding: 8px 14px; font-size: 0.85rem; text-decoration: none;">View Sessions</a>
                 `;
             }
@@ -611,6 +667,7 @@
                 }
 
                 await apiFetch(`/api/payments/${paymentId}/submit-utr`, 'POST', { utr });
+                document.getElementById('utrInput').value = '';
                 notifyUser('UTR submitted! Waiting for tutor verification.', 'success');
                 await loadNegotiation();
             } catch (e) {
